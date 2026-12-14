@@ -93,7 +93,8 @@ final class ChatLines
 		// Where the progress is known it says the most, a full tile's "50/50" included.
 		if (sent.after != null)
 		{
-			return sent.claim + " submitted for " + tile + ": " + sent.after + " once approved.";
+			return sent.claim + " submitted for " + tile + ": " + sent.after
+				+ (sent.waiting > 0 ? " once all waiting claims are approved." : " once approved.");
 		}
 
 		return sent.completes

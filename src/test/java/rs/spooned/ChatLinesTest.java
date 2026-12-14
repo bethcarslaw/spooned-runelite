@@ -84,6 +84,19 @@ public class ChatLinesTest
 	}
 
 	@Test
+	public void saysWhenTheProgressCountsClaimsStillWaiting()
+	{
+		SpoonedApi.Receipt receipt = receipt("{\"claimed\":1,\"sent\":["
+			+ "{\"bingo\":\"Winter Bingo\",\"tile\":\"Scaly\",\"claim\":\"229 x Zulrah's scales\","
+			+ "\"after\":\"475/500\",\"completes\":false,\"waiting\":1}]}");
+
+		assertEquals(
+			Collections.singletonList(
+				"229 x Zulrah's scales submitted for Scaly: 475/500 once all waiting claims are approved."),
+			ChatLines.forReceipt(drop, receipt));
+	}
+
+	@Test
 	public void namesTheBingoWhenOneDropWentToTwo()
 	{
 		SpoonedApi.Receipt receipt = receipt("{\"claimed\":2,\"sent\":["

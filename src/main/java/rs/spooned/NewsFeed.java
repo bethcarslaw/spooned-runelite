@@ -28,7 +28,6 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.stream.Collectors;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
@@ -249,8 +248,9 @@ class NewsFeed
 
 				if (account == plugin.getAccount())
 				{
-					// The session says which drops to submit, and a random event changes that as it starts and ends
-					boolean changed = boards != null && !openRandomEvents(boards).equals(openRandomEvents(answer));
+					// The session says which drops to submit and whether to take a screenshot. Both change during
+					// an event: a trail moves to its next clue, a random event starts, an organizer edits a tile.
+					boolean changed = boards != null && answer.settingsChangedSince(boards);
 					boards = answer;
 					announceStandings();
 					plugin.updatePanel();
@@ -309,13 +309,6 @@ class NewsFeed
 				refreshBoards();
 			}
 		}
-	}
-
-	/** The random events the team can still finish. */
-	private static List<String> openRandomEvents(Boards boards)
-	{
-		return boards.list().stream().filter(board -> board.random != null && !board.random.finished)
-			.map(board -> board.random.id).collect(Collectors.toList());
 	}
 
 	/** Once per login: the team's standing in each bingo being played. */

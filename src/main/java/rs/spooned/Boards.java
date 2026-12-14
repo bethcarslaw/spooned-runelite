@@ -25,7 +25,9 @@
 package rs.spooned;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Response of {@code POST /plugin/board}: each bingo the character is on a
@@ -40,6 +42,24 @@ final class Boards
 	List<Board> list()
 	{
 		return boards == null ? Collections.emptyList() : boards;
+	}
+
+	/** Whether what the session says about a bingo has changed since {@code earlier}. */
+	boolean settingsChangedSince(Boards earlier)
+	{
+		return !settings().equals(earlier.settings());
+	}
+
+	private Map<String, String> settings()
+	{
+		Map<String, String> settings = new HashMap<>();
+
+		for (Board board : list())
+		{
+			settings.put(board.bingo.id, board.settings);
+		}
+
+		return settings;
 	}
 
 	static final class Board
@@ -73,6 +93,8 @@ final class Boards
 		Plays.Followed followed;
 		/** The random event running now. Null while none runs. */
 		RandomEvent random;
+		/** Changes whenever what the session says about this bingo does. */
+		String settings;
 
 		List<Tile> tiles()
 		{

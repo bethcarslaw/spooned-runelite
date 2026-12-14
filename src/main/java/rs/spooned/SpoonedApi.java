@@ -153,8 +153,10 @@ class SpoonedApi
 		String tile;
 		/** The claim as the server words it: {@code 120 x Zulrah's scales}. */
 		String claim;
-		/** The tile's progress once approved, such as {@code 3/5}. Null if unknown. */
+		/** The tile's progress once this claim and the waiting ones are approved, such as {@code 3/5}. Null if unknown. */
 		String after;
+		/** How many earlier claims of the team's on the tile still wait for a mod. */
+		int waiting;
 		/** Approving the claim completes the tile. */
 		boolean completes;
 	}
