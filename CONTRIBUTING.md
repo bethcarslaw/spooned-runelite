@@ -205,6 +205,10 @@ rs.spooned.SpoonedPanelTest`: the panel is drawn with each tab open and saved th
 Tests have no game to draw item pictures, so every one of them is a plain disc. To see the real
 ones, set `SPOONED_ITEM_PICTURES` to a folder of the game's pictures named by item id (`4151.png`).
 
+The README's pictures, in `docs`, are made with the plugin's own painting code too
+(`TourPicturesTest`): the side panel as it is, and the plugin's boxes on a screenshot of the game. The
+website's own repository has the script that puts them together.
+
 The test folder also holds `::spoon` chat commands, loaded only by `./gradlew run`, that make the
 events a real drop would and hand them to this plugin alone. They are never put on RuneLite's event
 bus, where every other installed plugin would hear them. `::spoon lap 1216 Ardougne Rooftop` is a

@@ -7,6 +7,10 @@ mod of your event checks the claim. You do not have to stop playing to post a sc
 
 Spooned is free. You need a Discord account to sign in, and an event to play in.
 
+![A Tanzanite fang at Zulrah. The chat box says that the plugin submitted the fang for the Zulrah tile. The event code is at the top of the game screen, and three pinned tiles are in the corner.](docs/drop-submitted.jpg)
+
+The event, the teams and the player in these pictures are made up.
+
 ## Getting started
 
 1. Sign in at [spooned.rs](https://spooned.rs) with Discord and sign up for an event.
@@ -66,6 +70,8 @@ You pair each computer once. The plugin then submits claims automatically, unles
 
 ### The side panel
 
+![The panel’s three tabs. Board shows the team’s bingo board with the Zulrah tile open, Standings shows four teams’ scores, and Claims shows five approved claims.](docs/side-panel.png)
+
 - **Shows where you stand.** The panel lists the events your character is in, your team and how long
   is left. While an event is live, the panel has three tabs:
   - The first tab is for the event type: a bingo's **Board**, or its **Still to do** list, closest
@@ -83,6 +89,8 @@ You pair each computer once. The plugin then submits claims automatically, unles
   a drop as a claim.
 
 ### On the game screen
+
+![The top of the game screen: three pinned tiles on the left, a card that says Ruby completed Zulrah, and the event code with the date and time under the card.](docs/on-screen.jpg)
 
 - **Shows the event code.** While your event is live, its event code and the date and time (UTC)
   show in one line at the top of the game screen. Every screenshot then shows which event it is for
