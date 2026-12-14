@@ -139,7 +139,7 @@ beyond the first row of the table.
 
 **Screenshots.** A screenshot shows your whole game screen, so chat and other players on screen at
 that moment are in it. It goes to the private Discord channels where your event's mods check claims.
-The website keeps no copy.
+Your own team and the event's staff can also open it from the website, which keeps no copy.
 
 **Other players.** Apart from what a screenshot shows, the plugin sends nothing about other players,
 not even the name of a player you kill: a claim for kills says only how many, and when. The plugin
