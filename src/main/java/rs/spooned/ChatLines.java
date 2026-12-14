@@ -27,7 +27,6 @@ package rs.spooned;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 
 /** Builds the chat messages shown after the server has responded to an event. */
@@ -39,8 +38,8 @@ final class ChatLines
 
 	/**
 	 * One line per claim the server created from the event, or one line with
-	 * its reason if it refused. For a big drop, one line per event it was
-	 * shared in. Empty for a logout, a kill count, and a drop that matched no tile.
+	 * its reason if it refused. Empty for a logout, a kill count, and a drop
+	 * that matched no tile.
 	 */
 	static List<String> forReceipt(Messages.Event event, SpoonedApi.Receipt receipt)
 	{
@@ -48,16 +47,6 @@ final class ChatLines
 
 		if (event instanceof Messages.Logout || event instanceof Messages.KillCount)
 		{
-			return lines;
-		}
-
-		if (event instanceof Messages.BigDrop)
-		{
-			for (String bingo : receipt.shared())
-			{
-				lines.add(sharedLine((Messages.BigDrop) event, bingo));
-			}
-
 			return lines;
 		}
 
@@ -100,20 +89,6 @@ final class ChatLines
 		return sent.completes
 			? sent.claim + " submitted for " + tile + ". The tile is complete once a mod approves the claim."
 			: sent.claim + " submitted for " + tile + ". The claim counts once a mod approves it.";
-	}
-
-	/** "Your Abyssal whip (1.6M) was shared in Winter Bingo's big drops channel." A pet's value is not given: it has none. */
-	private static String sharedLine(Messages.BigDrop drop, String bingo)
-	{
-		String quantity = drop.quantity > 1 ? String.format(Locale.ENGLISH, "%,d × ", drop.quantity) : "";
-		String value = drop.pet ? "" : " (" + shortGp(drop.gp) + ")";
-		return "Your " + quantity + drop.item + value + " was shared in " + bingo + "'s big drops channel.";
-	}
-
-	/** A value as the Discord post of a big drop writes it: 850K, 1.6M, 2B. */
-	private static String shortGp(long gp)
-	{
-		return SeenLines.shortGp(gp).toUpperCase(Locale.ENGLISH);
 	}
 
 	private static int bingos(List<SpoonedApi.SentClaim> sent)

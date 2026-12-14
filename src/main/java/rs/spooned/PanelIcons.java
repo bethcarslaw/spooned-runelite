@@ -29,7 +29,6 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.geom.Arc2D;
 import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
@@ -85,24 +84,6 @@ final class PanelIcons
 	static Icon clock(Color color)
 	{
 		return createIcon(color, graphics -> drawClock(graphics, 0, 0, SIZE));
-	}
-
-	/**
-	 * A round speech bubble with its tail at the bottom left, for something
-	 * posted in Discord.
-	 */
-	static Icon speechBubble(Color color)
-	{
-		return createIcon(color, graphics ->
-		{
-			graphics.setStroke(new BasicStroke(1f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-			// The circle is open where the tail leaves it, between about 207 and 243 degrees
-			Path2D bubble = new Path2D.Float();
-			bubble.append(new Arc2D.Float(1.25f, 1f, 7.5f, 7.5f, 243, 324, Arc2D.OPEN), false);
-			bubble.lineTo(0.8f, 9.2f);
-			bubble.closePath();
-			graphics.draw(bubble);
-		});
 	}
 
 	static Icon upArrow(Color color)

@@ -53,17 +53,13 @@ import static rs.spooned.PanelComponents.createWrappedLabel;
 
 /**
  * The Claims tab: the player's most recent claims with the mod's decision on
- * each, the big drops they shared, and the drops the plugin has not been able
- * to submit.
+ * each, and the drops the plugin has not been able to submit.
  */
 class ClaimsTab
 {
 	private static final int MAX_ROWS = 8;
 
-	/**
-	 * A row of the tab: a claim, a shared big drop, or a drop that did not
-	 * become a claim.
-	 */
+	/** A row of the tab: a claim, or a drop that did not become a claim. */
 	@Value
 	static class ClaimRow
 	{
@@ -71,7 +67,7 @@ class ClaimsTab
 		/** Null when the server's timestamp cannot be parsed. */
 		Instant time;
 		ClaimStatus status;
-		/** The tile's name, the note on a shared big drop, or for a drop that was not submitted, the reason. */
+		/** The tile's name, or for a drop that was not submitted, the reason. */
 		String detail;
 		/** The mod's reason for a rejection or a question. */
 		String reason;
@@ -126,20 +122,16 @@ class ClaimsTab
 
 		for (Boards.Claim claim : board.claims())
 		{
-			// A shared big drop has no tile, only its note
-			String detail = claim.note != null ? claim.note : claim.tile;
-			rows.add(new ClaimRow(claim.claim, Countdown.parse(claim.at), ClaimStatus.of(claim.status), detail,
+			rows.add(new ClaimRow(claim.claim, Countdown.parse(claim.at), ClaimStatus.of(claim.status), claim.tile,
 				claim.reason, claim.appealUntil == null ? null : Countdown.parse(claim.appealUntil)));
 		}
 
 		for (SentEvent sentEvent : sent)
 		{
-			// A drop that was DONE is already among the server's claims. A big drop is not a claim at all:
-			// one that was shared is listed by the server, and one that was not has nothing to do here.
+			// A drop that was DONE is already among the server's claims.
 			Messages.Event event = sentEvent.getEvent();
 
-			if (!(event instanceof Messages.Logout) && !(event instanceof Messages.BigDrop)
-				&& sentEvent.getResult() != SendResult.DONE)
+			if (!(event instanceof Messages.Logout) && sentEvent.getResult() != SendResult.DONE)
 			{
 				rows.add(new ClaimRow(event.label(), sentEvent.getAt(),
 					sentEvent.getResult() == SendResult.RETRYING ? ClaimStatus.RETRYING : ClaimStatus.NOT_SUBMITTED,
@@ -153,8 +145,7 @@ class ClaimsTab
 
 	/**
 	 * Counts the claims that were approved, rejected or questioned after
-	 * {@code since}. The player's own appeal and a big drop they shared are
-	 * not a mod's decision.
+	 * {@code since}. The player's own appeal is not a mod's decision.
 	 */
 	static int countUnseenDecisions(List<Boards.Claim> claims, Instant since)
 	{

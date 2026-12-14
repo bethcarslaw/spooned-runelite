@@ -94,7 +94,7 @@ final class Fakes
 	// From the game. These go through the plugin's own handlers, so what a tile
 	// takes is sent to the website the plugin talks to, as in play.
 
-	/** A drop as the Loot Tracker reports it. A loot session and a big drop come from this too. */
+	/** A drop as the Loot Tracker reports it. A loot session comes from this too. */
 	String drop(String item, String source)
 	{
 		if (item.trim().isEmpty() || source.trim().isEmpty())

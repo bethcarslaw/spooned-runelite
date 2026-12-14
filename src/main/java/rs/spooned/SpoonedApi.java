@@ -28,7 +28,6 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import java.io.IOException;
-import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -138,13 +137,6 @@ class SpoonedApi
 		String refused;
 		/** The claims created. May be null. */
 		List<SentClaim> sent;
-		/** The names of the events a big drop was shared in. May be null. */
-		List<String> shared;
-
-		List<String> shared()
-		{
-			return shared == null ? Collections.emptyList() : shared;
-		}
 	}
 
 	static final class SentClaim
@@ -381,7 +373,7 @@ class SpoonedApi
 	/** The bingos the account is in, and what each wants sent. */
 	void session(Account account, Listener<Session> listener)
 	{
-		Request request = post("session", json(sessionRequest(account)), true);
+		Request request = post("session", json(new Messages.SessionRequest(account)), true);
 
 		if (request == null)
 		{
@@ -409,7 +401,7 @@ class SpoonedApi
 	/** The board, standings and claims of each bingo the account is playing in. */
 	void boards(Account account, Listener<Boards> listener)
 	{
-		Request request = post("board", json(sessionRequest(account)), true);
+		Request request = post("board", json(new Messages.SessionRequest(account)), true);
 
 		if (request == null)
 		{
@@ -418,12 +410,6 @@ class SpoonedApi
 		}
 
 		boardsCall = call(http, request, Boards.class, listener);
-	}
-
-	/** The setting is read for each request, so the website hears of a change at the next one. */
-	private Messages.SessionRequest sessionRequest(Account account)
-	{
-		return new Messages.SessionRequest(account, config.shareBigDrops());
 	}
 
 	/** Tells the player's team that they are hunting a tile, or that they have stopped. */

@@ -27,9 +27,7 @@ package rs.spooned;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
@@ -57,8 +55,7 @@ import net.runelite.http.api.loottracker.LootRecordType;
  * Finds drops worth claiming: loot, new collection log items and personal
  * bests that a tile of a bingo the player is in takes. Kill count lines for
  * bosses a bingo counts from the hiscores are sent too, though they are not
- * claims. For a player who shares big drops, it also finds the drops and pets
- * no tile takes that a bingo posts as big drops.
+ * claims.
  *
  * Loot comes from the Loot Tracker's {@link LootReceived}, which covers NPC
  * kills and loot from chests and activities. While the Loot Tracker is off,
@@ -93,14 +90,9 @@ class DropWatcher
 	private boolean popupStarted;
 	/** A pet arrived that the game never named, so it could not be claimed. */
 	private boolean petUnnamed;
-	/** Where the last loot came from, and its tick: a pet's source, which its own message does not say. */
-	private String lootSource;
-	private int lootTick = -1;
 	/** The game's last kill count line, and its tick: which kill a priced drop came from. */
 	private GameChat.KillCount lastKill;
 	private int lastKillTick = -1;
-	/** Tick of the last pet message, to match the pet with loot from about the same time. */
-	private int petMessageTick = -1;
 
 	@Inject
 	DropWatcher(
@@ -137,29 +129,17 @@ class DropWatcher
 		popupStarted = false;
 		pets.clear();
 		petUnnamed = false;
-		lootSource = null;
-		lootTick = -1;
 		lastKill = null;
 		lastKillTick = -1;
-		petMessageTick = -1;
 	}
 
 	@Subscribe
 	public void onGameTick(GameTick tick)
 	{
-		if (pets.hasExpired(client.getTickCount()))
+		if (pets.isUnnamed(client.getTickCount()))
 		{
-			String pet = pets.expire();
-
-			if (pet == null)
-			{
-				petUnnamed = true;
-				plugin.updatePanel();
-			}
-			else
-			{
-				sharePet(pet);
-			}
+			petUnnamed = true;
+			plugin.updatePanel();
 		}
 	}
 
@@ -273,7 +253,6 @@ class DropWatcher
 			if (plugin.getWatch() != Watch.NONE)
 			{
 				pets.petMessage(tick);
-				petMessageTick = tick;
 			}
 
 			return;
@@ -338,9 +317,7 @@ class DropWatcher
 	/**
 	 * Claims the items of a drop that a bingo's tiles take, and only those.
 	 * While a random event takes any item worth enough, such an item is
-	 * claimed too, and what is claimed is sent with its price. For a player
-	 * who shares big drops, any other item worth a bingo's smallest big drop
-	 * is shared instead: a drop is a claim or a big drop, never both.
+	 * claimed too, and what is claimed is sent with its price.
 	 */
 	private void handleLoot(String source, Collection<ItemStack> items)
 	{
@@ -348,8 +325,6 @@ class DropWatcher
 		int tick = client.getTickCount();
 		List<Messages.Item> wanted = new ArrayList<>();
 		boolean screenshot = false;
-		// Stacks of one item are valued as one, as the Loot Tracker shows them
-		Map<Integer, Integer> unclaimed = new LinkedHashMap<>();
 
 		for (ItemStack stack : items)
 		{
@@ -369,26 +344,13 @@ class DropWatcher
 			{
 				// So the collection log naming it straight after is not taken for a pet's name
 				recentDrops.noteLoot(name, tick);
-				unclaimed.merge(stack.getId(), stack.getQuantity(), Integer::sum);
 			}
 		}
-
-		lootSource = source;
-		lootTick = tick;
 
 		if (!wanted.isEmpty())
 		{
 			Integer killCount = watch.pricesDrops() ? killCountOf(source, tick) : null;
 			sender.submitClaim(new Messages.Loot(plugin.getAccount(), source, wanted, killCount), screenshot);
-		}
-
-		// What no tile takes is priced only for a player who shares big drops
-		if (config.shareBigDrops())
-		{
-			for (Map.Entry<Integer, Integer> stack : unclaimed.entrySet())
-			{
-				shareIfBig(stack.getKey(), stack.getValue(), source);
-			}
 		}
 	}
 
@@ -408,37 +370,6 @@ class DropWatcher
 	private long priceOf(int itemId)
 	{
 		return itemManager.getItemPriceWithSource(itemId, false);
-	}
-
-	private void shareIfBig(int itemId, int quantity, String source)
-	{
-		String name = itemManager.getItemComposition(itemId).getName();
-		long gp = priceOf(itemId) * quantity;
-
-		if (plugin.getWatch().isBigDrop(name, gp, false))
-		{
-			sender.shareBigDrop(new Messages.BigDrop(plugin.getAccount(), name, quantity, gp, source, false));
-		}
-	}
-
-	/**
-	 * Shares a pet as a big drop, for a player who shares them, whatever its
-	 * value. A pet a tile counts is claimed as any new collection log item is,
-	 * and so is never a big drop.
-	 */
-	private void sharePet(String item)
-	{
-		Account account = plugin.getAccount();
-		Watch watch = plugin.getWatch();
-
-		if (account == null || !config.shareBigDrops() || watch.wantsItem(item) || !watch.isBigDrop(item, 0, true))
-		{
-			return;
-		}
-
-		// A pet comes with the kill or activity whose loot arrived about when its message did, if any
-		boolean same = lootSource != null && Math.abs(lootTick - petMessageTick) <= PetNames.WINDOW_TICKS;
-		sender.shareBigDrop(new Messages.BigDrop(account, item, 1, 0, same ? lootSource : null, true));
 	}
 
 	private void handleCollectionLog(String item)
@@ -476,12 +407,7 @@ class DropWatcher
 		}
 
 		// A pet waiting for its name may be this item
-		String pet = pets.collectionLog(item, recentDrops.wasLooted(item, tick));
-
-		if (pet != null)
-		{
-			sharePet(pet);
-		}
+		pets.named(recentDrops.wasLooted(item, tick));
 	}
 
 	/**

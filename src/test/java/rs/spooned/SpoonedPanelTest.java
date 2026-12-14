@@ -208,9 +208,9 @@ public class SpoonedPanelTest
 	}
 
 	/**
-	 * The board the drawings of hunting, big drops and appeals show: Ruby,
+	 * The board the drawings of hunting and appeals show: Ruby,
 	 * second, 11 of 25 tiles complete, with Rae hunting tile 14, Zulrah
-	 * uniques, and Milo's claims and a big drop he shared.
+	 * uniques, and Milo's claims.
 	 */
 	private Boards.Board drawnBoard(boolean youHunt)
 	{
@@ -248,16 +248,14 @@ public class SpoonedPanelTest
 			+ "\"columns\":5,\"tiles\":[" + tiles + "],\"todo\":[" + todo + "],"
 			+ "\"standings\":[],\"records\":[],"
 			+ "\"claims\":["
-			+ "{\"claim\":\"Abyssal whip\",\"tileId\":\"\",\"tile\":\"\",\"status\":\"shared\",\"reason\":null,"
-			+ "\"appealUntil\":null,\"note\":\"Big drop · 1.6M · not a claim\",\"at\":\"2026-11-27T14:00:00Z\"},"
 			+ "{\"claim\":\"Tanzanite fang\",\"tileId\":\"zulrah-uniques\",\"tile\":\"Zulrah uniques\",\"status\":\"rejected\","
-			+ "\"reason\":\"No code in the screenshot\",\"appealUntil\":\"2026-11-28T13:57:00Z\",\"note\":null,"
+			+ "\"reason\":\"No code in the screenshot\",\"appealUntil\":\"2026-11-28T13:57:00Z\","
 			+ "\"at\":\"2026-11-27T13:57:00Z\"},"
 			+ "{\"claim\":\"Kraken tentacle\",\"tileId\":\"t10\",\"tile\":\"Slayer uniques\",\"status\":\"needs_info\","
-			+ "\"reason\":\"Can you submit a screenshot with the kill count showing?\",\"appealUntil\":null,\"note\":null,"
+			+ "\"reason\":\"Can you submit a screenshot with the kill count showing?\",\"appealUntil\":null,"
 			+ "\"at\":\"2026-11-27T13:02:00Z\"},"
 			+ "{\"claim\":\"Dragon warhammer\",\"tileId\":\"t11\",\"tile\":\"Lizardman shamans\",\"status\":\"approved\","
-			+ "\"reason\":null,\"appealUntil\":null,\"note\":null,\"at\":\"2026-11-27T12:02:00Z\"}],"
+			+ "\"reason\":null,\"appealUntil\":null,\"at\":\"2026-11-27T12:02:00Z\"}],"
 			+ "\"othersHidden\":false}", Boards.Board.class);
 	}
 
@@ -288,8 +286,7 @@ public class SpoonedPanelTest
 		Session session = gson.fromJson("{\"displayName\":\"Milo\",\"bingos\":[{\"name\":\"Winter Bingo\","
 			+ "\"host\":\"Demo Host\",\"hostSlug\":\"demo\",\"slug\":\"winter\",\"phase\":\"live\","
 			+ "\"startsAt\":\"2026-11-20T20:00:00.000Z\",\"endsAt\":\"2026-12-04T18:00:00.000Z\","
-			+ "\"team\":{\"name\":\"Ruby\"},\"eventCode\":\"OTTER-12\",\"claims\":true,\"stats\":true,"
-			+ "\"bigDrops\":{\"minGp\":1000000,\"pets\":true}}]}", Session.class);
+			+ "\"team\":{\"name\":\"Ruby\"},\"eventCode\":\"OTTER-12\",\"claims\":true,\"stats\":true}]}", Session.class);
 
 		return SpoonedPanel.View.builder()
 			.paired(true)
@@ -378,18 +375,13 @@ public class SpoonedPanelTest
 	}
 
 	@Test
-	public void showsASharedBigDropAndWhereARejectionCanBeAppealed() throws Exception
+	public void showsWhereARejectionCanBeAppealed() throws Exception
 	{
 		SpoonedPanel panel = new SpoonedPanel(NO_ACTIONS, new TestPictures());
 		panel.refresh(drawnView(drawnBoard(false)));
 		SwingUtilities.invokeAndWait(() -> { });
 		click(panel, "Claims");
-		render(panel, "claims-shared-appeal");
-
-		JLabel shared = findLabel(panel, "Shared in Discord");
-		assertTrue("the speech bubble beside it", shared != null && shared.getIcon() != null);
-		assertEquals(ClaimStatus.SHARED.getColor(), shared.getForeground());
-		assertTrue(showsText(panel, "Big drop · 1.6M · not a claim"));
+		render(panel, "claims-appeal");
 
 		JLabel appeal = findLabel(panel, "Appeal on the website");
 		JLabel resubmit = findLabel(panel, "Resubmit on the website");
@@ -398,27 +390,21 @@ public class SpoonedPanelTest
 	}
 
 	@Test
-	public void listsTheSharedDropFirstAsTheNewest()
+	public void appealsOnlyARejectionAndOnlyInTime()
 	{
-		Messages.Event unshared = new Messages.BigDrop(Account.of("Milo", 1L), "Rune platebody", 1, 38_000, null, false);
-		List<ClaimsTab.ClaimRow> rows = ClaimsTab.collectRows(drawnBoard(false),
-			Collections.singletonList(new SentEvent(unshared, NOW, "Not shared: no event posts this drop as a big drop",
-				SendResult.IGNORED)));
+		List<ClaimsTab.ClaimRow> rows = ClaimsTab.collectRows(drawnBoard(false), Collections.emptyList());
 
-		// A big drop that was not shared is not a claim, so it is not listed with them
-		assertEquals(Arrays.asList("Abyssal whip", "Tanzanite fang", "Kraken tentacle", "Dragon warhammer"), names(rows));
-		assertEquals(ClaimStatus.SHARED, rows.get(0).getStatus());
-		assertEquals("Big drop · 1.6M · not a claim", rows.get(0).getDetail());
-		assertTrue(rows.get(1).canAppeal(NOW));
-		assertFalse("not after its time is up", rows.get(1).canAppeal(Instant.parse("2026-11-28T13:58:00Z")));
-		assertFalse("only a rejection is appealed", rows.get(2).canAppeal(NOW));
+		assertEquals(Arrays.asList("Tanzanite fang", "Kraken tentacle", "Dragon warhammer"), names(rows));
+		assertTrue(rows.get(0).canAppeal(NOW));
+		assertFalse("not after its time is up", rows.get(0).canAppeal(Instant.parse("2026-11-28T13:58:00Z")));
+		assertFalse("only a rejection is appealed", rows.get(1).canAppeal(NOW));
 	}
 
 	@Test
 	public void showsAnAppealedClaimWaitingForADifferentMod() throws Exception
 	{
 		Boards.Board board = drawnBoard(false);
-		Boards.Claim fang = board.claims().get(1);
+		Boards.Claim fang = board.claims().get(0);
 		fang.status = "appealed";
 		fang.appealUntil = null;
 		SpoonedPanel panel = new SpoonedPanel(NO_ACTIONS, new TestPictures());
@@ -435,15 +421,15 @@ public class SpoonedPanelTest
 	}
 
 	@Test
-	public void countsNoAppealOrSharedDropAsADecision()
+	public void countsNoAppealAsADecision()
 	{
 		List<Boards.Claim> claims = drawnBoard(false).claims();
 		Instant before = Instant.parse("2026-11-27T11:00:00Z");
 
-		// The rejection, the question and the approval; not the shared drop
+		// The rejection, the question and the approval
 		assertEquals(3, ClaimsTab.countUnseenDecisions(claims, before));
 
-		claims.get(1).status = "appealed";
+		claims.get(0).status = "appealed";
 		assertEquals(2, ClaimsTab.countUnseenDecisions(claims, before));
 	}
 

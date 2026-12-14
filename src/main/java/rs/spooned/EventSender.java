@@ -36,8 +36,8 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * Sends what the watchers find to the website, as the player's settings
- * allow: claims, big drops, kill counts and logouts. What could not be sent
- * is kept for another try, and the last few are kept for the panel.
+ * allow: claims, kill counts and logouts. What could not be sent is kept for
+ * another try, and the last few are kept for the panel.
  *
  * Used on the client thread only.
  */
@@ -47,9 +47,6 @@ class EventSender
 {
 	private static final String CLAIMS_OFF =
 		"Not submitted, because \"Submit claims automatically\" is off in the plugin's settings.";
-
-	private static final String SHARING_OFF =
-		"Not shared, because \"Share my big drops\" is off in the plugin's settings.";
 
 	/** How many sent events the panel lists. */
 	private static final int HISTORY = 5;
@@ -144,19 +141,6 @@ class EventSender
 	}
 
 	/**
-	 * Shares a drop in the Discord server of each event that posts big drops,
-	 * if the player has switched on "Share my big drops". A line of text, never
-	 * a screenshot.
-	 */
-	void shareBigDrop(Messages.BigDrop drop)
-	{
-		if (config.shareBigDrops())
-		{
-			deliver(drop, Collections.emptyList(), 1);
-		}
-	}
-
-	/**
 	 * Sends a kill count line, unless the player turned automatic claims off:
 	 * with that setting off the plugin counts nothing. It is not a claim, and
 	 * the website counts it only provisionally until the hiscores confirm it,
@@ -173,17 +157,7 @@ class EventSender
 	/** Why an event is no longer to be sent, or null if it still is: its setting was turned off since. */
 	private String stoppedBySetting(Messages.Event event)
 	{
-		if (event instanceof Messages.Logout)
-		{
-			return null;
-		}
-
-		if (event instanceof Messages.BigDrop)
-		{
-			return config.shareBigDrops() ? null : SHARING_OFF;
-		}
-
-		return config.submitClaims() ? null : CLAIMS_OFF;
+		return event instanceof Messages.Logout || config.submitClaims() ? null : CLAIMS_OFF;
 	}
 
 	private void deliver(Messages.Event event, List<byte[]> pictures, int attempt)
@@ -233,15 +207,13 @@ class EventSender
 	{
 		recordSent(event, outcome(event, receipt), resultOf(receipt));
 
-		// The new claim shows in the panel as waiting for a mod, and a shared drop as shared.
-		if (receipt.claimed > 0 || !receipt.shared().isEmpty())
+		// The new claim shows in the panel as waiting for a mod.
+		if (receipt.claimed > 0)
 		{
 			newsFeed.refreshBoards();
 		}
 
-		// "Chat: my claims" is about claims. A big drop is not one, and the player
-		// who switched sharing on is told each time a drop of theirs is posted.
-		if (config.chatClaims() || event instanceof Messages.BigDrop)
+		if (config.chatClaims())
 		{
 			for (String line : ChatLines.forReceipt(event, receipt))
 			{
@@ -258,13 +230,6 @@ class EventSender
 			return receipt.pinged > 0 ? "Your stats will be refreshed" : "Your stats were refreshed recently";
 		}
 
-		if (event instanceof Messages.BigDrop)
-		{
-			List<String> shared = receipt.shared();
-			return shared.isEmpty() ? "Not shared: no event posts this drop as a big drop"
-				: "Shared in the big drops channel of " + String.join(", ", shared);
-		}
-
 		if (receipt.claimed == 0)
 		{
 			// When a tile wanted the drop but the claim was refused, the server says why.
@@ -276,7 +241,7 @@ class EventSender
 
 	static SendResult resultOf(SpoonedApi.Receipt receipt)
 	{
-		if (receipt.claimed > 0 || receipt.pinged > 0 || !receipt.shared().isEmpty())
+		if (receipt.claimed > 0 || receipt.pinged > 0)
 		{
 			return SendResult.DONE;
 		}

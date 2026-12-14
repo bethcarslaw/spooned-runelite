@@ -134,13 +134,6 @@ public interface SpoonedConfig extends Config
 	)
 	String inGameSection = "inGame";
 
-	@ConfigSection(
-		name = "Big drops",
-		description = "Shares your big drops in your event's Discord server. Nothing is shared until you switch it on.",
-		position = 5
-	)
-	String bigDropsSection = "bigDrops";
-
 	@ConfigItem(
 		keyName = "submitClaims",
 		name = "Submit claims automatically",
@@ -460,24 +453,6 @@ public interface SpoonedConfig extends Config
 	default Animation spotlightAnimation()
 	{
 		return Animation.FULL;
-	}
-
-	// Sends more than claims do, so it is off until the player switches it on, and RuneLite asks
-	// "Are you sure?" with the warning whenever it is changed. Never rename its key once published.
-	@ConfigItem(
-		keyName = "shareBigDrops",
-		name = "Share my big drops",
-		description = "Post each drop worth at least your event's smallest big drop in the event's Discord server."
-			+ " A drop a tile counts is submitted as a claim instead. Off until you switch it on.",
-		warning = "Share my big drops sends each drop worth at least the event's smallest big drop, with your"
-			+ " character's name, to spooned.rs.\nThe bot posts each one in the event's Discord server, where everyone"
-			+ " in the server can read it.",
-		section = bigDropsSection,
-		position = 0
-	)
-	default boolean shareBigDrops()
-	{
-		return false;
 	}
 
 	@ConfigItem(

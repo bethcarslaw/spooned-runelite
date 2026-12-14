@@ -75,14 +75,11 @@ final class Messages
 	{
 		final String accountKey;
 		final String rsn;
-		/** Whether "Share my big drops" is on, so the event's organizers can see how many players share. */
-		final boolean shareBigDrops;
 
-		SessionRequest(Account account, boolean shareBigDrops)
+		SessionRequest(Account account)
 		{
 			this.accountKey = account.accountKey;
 			this.rsn = account.name;
-			this.shareBigDrops = shareBigDrops;
 		}
 	}
 
@@ -219,38 +216,6 @@ final class Messages
 		{
 			super("collection_log", account);
 			this.item = item;
-		}
-
-		@Override
-		String label()
-		{
-			return item;
-		}
-	}
-
-	/**
-	 * A drop the player shares in the Discord server of each event that posts
-	 * big drops. Never a claim: it scores nothing, and a drop a tile counts is
-	 * sent as {@link Loot} instead. No screenshot goes with it.
-	 */
-	static final class BigDrop extends Event
-	{
-		final String item;
-		final int quantity;
-		/** The whole stack's value in coins, by RuneLite's price. 0 for a pet, which has none. */
-		final long gp;
-		/** What dropped it, such as {@code Abyssal demon}. Null, and so left out, when not known. */
-		final String source;
-		final boolean pet;
-
-		BigDrop(Account account, String item, int quantity, long gp, String source, boolean pet)
-		{
-			super("big_drop", account);
-			this.item = item;
-			this.quantity = quantity;
-			this.gp = gp;
-			this.source = source;
-			this.pet = pet;
 		}
 
 		@Override

@@ -70,8 +70,6 @@ import net.runelite.client.util.Text;
  * raid clears, combat tasks, diaries, loot value and kills a tile counts
  * ({@link SeenWatcher}). A claim is never approved automatically. A mod of the
  * bingo decides each one.
- * A player who switches on "Share my big drops" also sends the drops no tile
- * takes that an event posts in its Discord server; those are never claims.
  *
  * All plugin state is read and written on the client thread. Responses from
  * the server and clicks in the panel are moved onto it.

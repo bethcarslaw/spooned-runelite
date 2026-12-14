@@ -131,50 +131,6 @@ public class WatchTest
 	}
 
 	@Test
-	public void knowsABigDropByItsValueOrAsAPet()
-	{
-		Session.Bingo bingo = bingo("live", true);
-		bingo.bigDrops = bigDrops(1_000_000, true);
-		Watch watch = Watch.of(session(bingo));
-
-		assertTrue(watch.isBigDrop("Abyssal whip", 1_617_204, false));
-		assertTrue("worth exactly the smallest big drop", watch.isBigDrop("Abyssal whip", 1_000_000, false));
-		assertFalse(watch.isBigDrop("Rune platebody", 999_999, false));
-		assertTrue("a pet whatever its value", watch.isBigDrop("Baby mole", 0, true));
-
-		bingo.bigDrops.pets = false;
-		assertFalse(Watch.of(session(bingo)).isBigDrop("Baby mole", 0, true));
-	}
-
-	@Test
-	public void neverTakesADropATileCountsForABigDrop()
-	{
-		// The bingo's tiles take the fang, so it is a claim there, whatever it is worth
-		Session.Bingo bingo = bingo("live", true);
-		bingo.bigDrops = bigDrops(1_000_000, true);
-
-		assertFalse(Watch.of(session(bingo)).isBigDrop("Tanzanite fang", 4_000_000, false));
-		assertFalse(Watch.of(session(bingo)).isBigDrop("tanzanite-fang", 4_000_000, false));
-
-		// Even where the plugin submits no claims for the bingo
-		bingo.claims = false;
-		assertFalse(Watch.of(session(bingo)).isBigDrop("Tanzanite fang", 4_000_000, false));
-	}
-
-	@Test
-	public void takesABigDropOnlyForABingoThatPostsThem()
-	{
-		Session.Bingo quiet = bingo("live", true);
-		Session.Bingo posting = bingo("live", true);
-		posting.bigDrops = bigDrops(5_000_000, false);
-
-		assertFalse(Watch.of(session(quiet)).isBigDrop("Abyssal whip", 1_617_204, false));
-		assertFalse(Watch.of(session(quiet, posting)).isBigDrop("Abyssal whip", 1_617_204, false));
-		assertTrue(Watch.of(session(quiet, posting)).isBigDrop("Dragon pickaxe", 5_100_000, false));
-		assertFalse(Watch.NONE.isBigDrop("Dragon pickaxe", 5_100_000, false));
-	}
-
-	@Test
 	public void listsTheEventCodesToShow()
 	{
 		Session.Bingo withCode = bingo("live", true);
@@ -215,14 +171,6 @@ public class WatchTest
 		genie.claims = false;
 
 		assertFalse(Watch.of(session(genie)).pricesDrops());
-	}
-
-	private static Session.BigDrops bigDrops(long minGp, boolean pets)
-	{
-		Session.BigDrops bigDrops = new Session.BigDrops();
-		bigDrops.minGp = minGp;
-		bigDrops.pets = pets;
-		return bigDrops;
 	}
 
 	private static Session session(Session.Bingo... bingos)

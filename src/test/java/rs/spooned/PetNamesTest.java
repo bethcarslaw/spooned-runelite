@@ -24,14 +24,12 @@
  */
 package rs.spooned;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
-/** Which collection log item is the pet the game's message announced. */
+/** Whether the game named the pet its message announced. */
 public class PetNamesTest
 {
 	private final PetNames pets = new PetNames();
@@ -40,15 +38,20 @@ public class PetNamesTest
 	public void takesTheNextNewItemForThePet()
 	{
 		pets.petMessage(100);
+		assertTrue(pets.isWaiting());
 
-		assertEquals("Baby mole", pets.collectionLog("Baby mole", false));
-		assertNull("only the one item is the pet", pets.collectionLog("Mole claw", false));
+		pets.named(false);
+		assertFalse(pets.isWaiting());
+		assertFalse(pets.isUnnamed(200));
 	}
 
 	@Test
-	public void namesNoPetWithoutTheGamesMessage()
+	public void waitsForNoPetWithoutTheGamesMessage()
 	{
-		assertNull(pets.collectionLog("Draconic visage", false));
+		pets.named(true);
+
+		assertFalse(pets.isWaiting());
+		assertFalse(pets.isUnnamed(200));
 	}
 
 	@Test
@@ -57,8 +60,11 @@ public class PetNamesTest
 		// A first visage and Vorki from one kill: the visage came with the loot, the pet did not
 		pets.petMessage(100);
 
-		assertNull(pets.collectionLog("Draconic visage", true));
-		assertEquals("Vorki", pets.collectionLog("Vorki", false));
+		pets.named(true);
+		assertTrue(pets.isWaiting());
+
+		pets.named(false);
+		assertFalse(pets.isWaiting());
 	}
 
 	@Test
@@ -66,44 +72,30 @@ public class PetNamesTest
 	{
 		// A pet put in the backpack is counted in an activity's loot, which reads the inventory
 		pets.petMessage(100);
-		assertNull(pets.collectionLog("Tiny tempor", true));
-		// And the popup names it again
-		assertNull(pets.collectionLog("Tiny tempor", true));
+		pets.named(true);
 
-		assertFalse(pets.hasExpired(100 + PetNames.WINDOW_TICKS));
-		assertTrue(pets.hasExpired(101 + PetNames.WINDOW_TICKS));
-		assertEquals("Tiny tempor", pets.expire());
-		assertFalse(pets.hasExpired(101 + PetNames.WINDOW_TICKS));
+		assertFalse(pets.isUnnamed(101 + PetNames.WINDOW_TICKS));
+		assertFalse(pets.isWaiting());
 	}
 
 	@Test
-	public void givesUpOnAPetTheCollectionLogNeverNames()
+	public void saysOnceThatAPetWasNeverNamed()
 	{
 		// A pet the player has had before is not new to the collection log
 		pets.petMessage(100);
 
-		assertTrue(pets.hasExpired(200));
-		assertNull(pets.expire());
-		assertFalse(pets.hasExpired(200));
-	}
-
-	@Test
-	public void namesThePetOnceWhenItsChatLineAndPopupBothNameIt()
-	{
-		pets.petMessage(100);
-
-		assertEquals("Pet snakeling", pets.collectionLog("Pet snakeling", false));
-		assertNull(pets.collectionLog("Pet snakeling", false));
+		assertFalse(pets.isUnnamed(100 + PetNames.WINDOW_TICKS));
+		assertTrue(pets.isUnnamed(101 + PetNames.WINDOW_TICKS));
+		assertFalse(pets.isUnnamed(102 + PetNames.WINDOW_TICKS));
 	}
 
 	@Test
 	public void startsAgainForASecondPet()
 	{
 		pets.petMessage(100);
-		pets.collectionLog("Draconic visage", true);
+		pets.named(true);
 		pets.petMessage(300);
 
-		assertTrue(pets.hasExpired(400));
-		assertNull("the first pet's candidate is forgotten", pets.expire());
+		assertTrue("the item named for the first pet is forgotten", pets.isUnnamed(400));
 	}
 }

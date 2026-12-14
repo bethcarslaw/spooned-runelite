@@ -25,9 +25,10 @@
 package rs.spooned;
 
 /**
- * Names the pet that the game's pet message announces. The message does not
- * name the pet; the collection log does, a tick or two later, when the pet
- * is new to it, and the untradeable drop line can when the pet is not.
+ * Whether the game has named the pet that its pet message announced. The
+ * message does not name the pet; the collection log does, a tick or two
+ * later, when the pet is new to it, and the untradeable drop line can when
+ * the pet is not. A pet that is never named cannot be claimed.
  *
  * A kill that brings a pet can also bring a new unique, which the collection
  * log names too. A pet never drops with a kill's loot, so an item that came
@@ -37,45 +38,36 @@ package rs.spooned;
  */
 final class PetNames
 {
-	/** Ticks to wait for the collection log to name the pet. */
+	/** Ticks to wait for the game to name the pet. */
 	static final int WINDOW_TICKS = 5;
 
 	/** Tick of the pet message, or -1 when no pet is waiting for its name. */
 	private int messageTick = -1;
-	/** The first item named since the message that also came as loot. */
-	private String looted;
+	/** An item that also came as loot has been named since the message. */
+	private boolean looted;
 
 	/** The game's message for a pet the player received. */
 	void petMessage(int tick)
 	{
 		messageTick = tick;
-		looted = null;
+		looted = false;
 	}
 
 	/**
-	 * A new collection log item. Returns its name if it is the pet, or null.
+	 * The game named an item, which is the pet if one is waiting for its name.
 	 *
 	 * @param wasLooted the item also came as loot in the last few ticks
 	 */
-	String collectionLog(String item, boolean wasLooted)
+	void named(boolean wasLooted)
 	{
-		if (messageTick < 0)
-		{
-			return null;
-		}
-
 		if (wasLooted)
 		{
-			if (looted == null)
-			{
-				looted = item;
-			}
-
-			return null;
+			looted = true;
 		}
-
-		clear();
-		return item;
+		else
+		{
+			clear();
+		}
 	}
 
 	/** Whether a pet has come and is not named yet. */
@@ -84,27 +76,22 @@ final class PetNames
 		return messageTick >= 0;
 	}
 
-	/** Whether the pet has waited for its name longer than the collection log takes. */
-	boolean hasExpired(int tick)
+	/** Whether a pet has waited longer than the game takes to name it, with nothing named. Says so once. */
+	boolean isUnnamed(int tick)
 	{
-		return messageTick >= 0 && tick - messageTick > WINDOW_TICKS;
-	}
+		if (messageTick < 0 || tick - messageTick <= WINDOW_TICKS)
+		{
+			return false;
+		}
 
-	/**
-	 * Stops waiting. Returns the pet's name when the only item named came as
-	 * loot, or null when the collection log named nothing, as it does not for
-	 * a pet the player has had before.
-	 */
-	String expire()
-	{
-		String pet = looted;
+		boolean unnamed = !looted;
 		clear();
-		return pet;
+		return unnamed;
 	}
 
 	void clear()
 	{
 		messageTick = -1;
-		looted = null;
+		looted = false;
 	}
 }

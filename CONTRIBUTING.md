@@ -7,57 +7,57 @@ The plugin is written beside the website, whose code is not public, and copied h
 
 ## How it works
 
-| File                                                 | What it does                                                                                                                                           |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SpoonedPlugin`                                      | Lifecycle, the logged-in account and its session, and what the panel shows. All state is on the client thread.                                         |
-| `EventSender`                                        | Sends claims, big drops, kill counts and logouts as the player's settings allow, tries again later, and keeps the last few for the panel.              |
-| `PanelActions`                                       | What each press in the panel does.                                                                                                                     |
-| `DropWatcher`                                        | Loot, collection log and kill time events from the game, turned into claims for tiles that take them, and into big drops for a player who shares them. |
-| `PetNames`                                           | Which new collection log item or untradeable drop is the pet that the game's pet message announced.                                                    |
-| `SeenWatcher`                                        | Laps, raid clears, combat tasks, diaries, loot value and player kills, for tiles that count them: sessions and their claims.                           |
-| `SeenWatch`, `SeenKind`                              | Which of those the tiles of the events being played ask for, and with which settings.                                                                  |
-| `SeenChat`                                           | Parses the game's lap, raid, combat task and diary lines. Each pattern says where its wording comes from.                                              |
-| `PlaySession`, `RaidClears`, `PlayerKills`           | A session from its first lap, task, drop or kill to its end; raid clears and the deaths since going in; each player kill counted once.                 |
-| `Diaries`, `CombatTasks`                             | The diaries and combat tasks already complete at login.                                                                                                |
-| `Shots`, `Camera`                                    | Which of a claim's screenshots are kept and in what order; taking them and their double takes.                                                         |
-| `SeenRecords`, `SeenLines`                           | The record a claim of play carries, field for field; the chat lines and the panel's session box.                                                       |
-| `EventCodeDays`                                      | Event codes that change at 00:00 UTC: asking for the new one and saying it in chat.                                                                    |
-| `PairingFlow`                                        | Pairing: the request, the long-poll for approval, storing the token.                                                                                   |
-| `NewsFeed`                                           | The news long-poll, the boards refresh, and the chat lines and notifications they cause.                                                               |
-| `SpoonedApi`                                         | The HTTP API, on RuneLite's `OkHttpClient`. Listeners are called on the client thread.                                                                 |
-| `Session`, `Watch`                                   | The server's response about a character, the items and bosses worth sending because of it, and what counts as a big drop.                              |
-| `Boards`, `News`, `Messages`                         | Response and request bodies, field for field.                                                                                                          |
-| `Plays`                                              | The parts of a board that only one event type has, field for field.                                                                                    |
-| `Names`                                              | Item and boss names normalised the way the server compares them.                                                                                       |
-| `GameChat`                                           | Parses kill count, kill time, collection log, pet and pickpocket messages.                                                                             |
-| `KillTimes`                                          | Pairs a kill time with the boss from the kill count line of the same tick, and decides whether it can still count for the team.                        |
-| `Worlds`                                             | Which worlds' play counts: not Leagues, Deadman and the like.                                                                                          |
-| `RecentDrops`                                        | Stops a drop that arrives as loot and as a collection log line being claimed twice.                                                                    |
-| `Pairing`                                            | A pairing request: an id, a secret and the code the player checks in the browser.                                                                      |
-| `Account`                                            | The character's name, and its account hash after SHA-256.                                                                                              |
-| `Screenshots`                                        | The next frame as a PNG in memory, taken the way the Screenshot plugin takes it.                                                                       |
-| `Outbox`                                             | In-memory retry queue for events that could not be sent.                                                                                               |
-| `SentEvent`, `SendResult`                            | An event that was sent and what became of it, for the panel's list.                                                                                    |
-| `ChatLines`, `NewsLines`                             | The chat lines for a sent event and for news.                                                                                                          |
-| `EventCodeOverlay`                                   | The event code and the date and time, at the top of the game screen.                                                                                   |
-| `SpotlightOverlay`, `Spotlight`                      | The card for a big moment at the top of the game screen, and what it says.                                                                             |
-| `PinnedTilesOverlay`, `Pins`                         | The pinned box on the game screen, and the pins saved in the plugin's config: tiles, or whatever the team is on.                                       |
-| `SpoonedPanel`                                       | The sidebar panel: header, pairing card, the list of bingos and recently sent events.                                                                  |
-| `BingoCard`                                          | One bingo in the panel's list.                                                                                                                         |
-| `BingoTabs`                                          | For a live bingo: the team card, the tab strip and which tab is selected.                                                                              |
-| `RandomEventBox`                                     | The box over the tabs while a random event runs: its time left, the team's progress, what it pays.                                                     |
-| `BoardTab`                                           | The first tab of a bingo and of a Broadside: the board, the list of what is still to do, and the waters.                                               |
-| `BountiesTab`, `WeekTab`, `ContractsTab`, `TrailTab` | The first tab of each other event type.                                                                                                                |
-| `StandingsTab`, `ClaimsTab`                          | The other two tabs, the same for every event type.                                                                                                     |
-| `TileCards`                                          | The parts of a tile's card that the first tabs share: its picture and name, the player's claim, its links.                                             |
-| `Opened`                                             | Which bounty, clue or contract the player has opened in each event.                                                                                    |
-| `Squares`                                            | Numbered squares painted as one component: which was clicked, and which opens on the website.                                                          |
-| `BoardGrid`, `TrailPath`, `WatersMap`                | The team's board, the trail it walks, and each team's waters. The wanted list is in `BountiesTab`.                                                     |
-| `Pictures`                                           | The game's own item pictures and skill icons, from RuneLite, in shades of one colour.                                                                  |
-| `PanelPaint`                                         | Shared colours, fonts and drawing for what the panel paints itself.                                                                                    |
-| `ClaimStatus`                                        | A claim's status, with the colour and icon the Claims tab shows for it.                                                                                |
-| `PanelComponents`, `PanelIcons`                      | Shared Swing building blocks, and the small icons drawn in code.                                                                                       |
-| `Countdown`                                          | Durations as the panel shows them: "Ends in 3 days", "12m".                                                                                            |
+| File                                                 | What it does                                                                                                                           |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `SpoonedPlugin`                                      | Lifecycle, the logged-in account and its session, and what the panel shows. All state is on the client thread.                         |
+| `EventSender`                                        | Sends claims, kill counts and logouts as the player's settings allow, tries again later, and keeps the last few for the panel.         |
+| `PanelActions`                                       | What each press in the panel does.                                                                                                     |
+| `DropWatcher`                                        | Loot, collection log and kill time events from the game, turned into claims for tiles that take them.                                  |
+| `PetNames`                                           | Whether the game named the pet that its pet message announced, by the collection log or an untradeable drop line.                      |
+| `SeenWatcher`                                        | Laps, raid clears, combat tasks, diaries, loot value and player kills, for tiles that count them: sessions and their claims.           |
+| `SeenWatch`, `SeenKind`                              | Which of those the tiles of the events being played ask for, and with which settings.                                                  |
+| `SeenChat`                                           | Parses the game's lap, raid, combat task and diary lines. Each pattern says where its wording comes from.                              |
+| `PlaySession`, `RaidClears`, `PlayerKills`           | A session from its first lap, task, drop or kill to its end; raid clears and the deaths since going in; each player kill counted once. |
+| `Diaries`, `CombatTasks`                             | The diaries and combat tasks already complete at login.                                                                                |
+| `Shots`, `Camera`                                    | Which of a claim's screenshots are kept and in what order; taking them and their double takes.                                         |
+| `SeenRecords`, `SeenLines`                           | The record a claim of play carries, field for field; the chat lines and the panel's session box.                                       |
+| `EventCodeDays`                                      | Event codes that change at 00:00 UTC: asking for the new one and saying it in chat.                                                    |
+| `PairingFlow`                                        | Pairing: the request, the long-poll for approval, storing the token.                                                                   |
+| `NewsFeed`                                           | The news long-poll, the boards refresh, and the chat lines and notifications they cause.                                               |
+| `SpoonedApi`                                         | The HTTP API, on RuneLite's `OkHttpClient`. Listeners are called on the client thread.                                                 |
+| `Session`, `Watch`                                   | The server's response about a character, and the items and bosses worth sending because of it.                                         |
+| `Boards`, `News`, `Messages`                         | Response and request bodies, field for field.                                                                                          |
+| `Plays`                                              | The parts of a board that only one event type has, field for field.                                                                    |
+| `Names`                                              | Item and boss names normalised the way the server compares them.                                                                       |
+| `GameChat`                                           | Parses kill count, kill time, collection log, pet and pickpocket messages.                                                             |
+| `KillTimes`                                          | Pairs a kill time with the boss from the kill count line of the same tick, and decides whether it can still count for the team.        |
+| `Worlds`                                             | Which worlds' play counts: not Leagues, Deadman and the like.                                                                          |
+| `RecentDrops`                                        | Stops a drop that arrives as loot and as a collection log line being claimed twice.                                                    |
+| `Pairing`                                            | A pairing request: an id, a secret and the code the player checks in the browser.                                                      |
+| `Account`                                            | The character's name, and its account hash after SHA-256.                                                                              |
+| `Screenshots`                                        | The next frame as a PNG in memory, taken the way the Screenshot plugin takes it.                                                       |
+| `Outbox`                                             | In-memory retry queue for events that could not be sent.                                                                               |
+| `SentEvent`, `SendResult`                            | An event that was sent and what became of it, for the panel's list.                                                                    |
+| `ChatLines`, `NewsLines`                             | The chat lines for a sent event and for news.                                                                                          |
+| `EventCodeOverlay`                                   | The event code and the date and time, at the top of the game screen.                                                                   |
+| `SpotlightOverlay`, `Spotlight`                      | The card for a big moment at the top of the game screen, and what it says.                                                             |
+| `PinnedTilesOverlay`, `Pins`                         | The pinned box on the game screen, and the pins saved in the plugin's config: tiles, or whatever the team is on.                       |
+| `SpoonedPanel`                                       | The sidebar panel: header, pairing card, the list of bingos and recently sent events.                                                  |
+| `BingoCard`                                          | One bingo in the panel's list.                                                                                                         |
+| `BingoTabs`                                          | For a live bingo: the team card, the tab strip and which tab is selected.                                                              |
+| `RandomEventBox`                                     | The box over the tabs while a random event runs: its time left, the team's progress, what it pays.                                     |
+| `BoardTab`                                           | The first tab of a bingo and of a Broadside: the board, the list of what is still to do, and the waters.                               |
+| `BountiesTab`, `WeekTab`, `ContractsTab`, `TrailTab` | The first tab of each other event type.                                                                                                |
+| `StandingsTab`, `ClaimsTab`                          | The other two tabs, the same for every event type.                                                                                     |
+| `TileCards`                                          | The parts of a tile's card that the first tabs share: its picture and name, the player's claim, its links.                             |
+| `Opened`                                             | Which bounty, clue or contract the player has opened in each event.                                                                    |
+| `Squares`                                            | Numbered squares painted as one component: which was clicked, and which opens on the website.                                          |
+| `BoardGrid`, `TrailPath`, `WatersMap`                | The team's board, the trail it walks, and each team's waters. The wanted list is in `BountiesTab`.                                     |
+| `Pictures`                                           | The game's own item pictures and skill icons, from RuneLite, in shades of one colour.                                                  |
+| `PanelPaint`                                         | Shared colours, fonts and drawing for what the panel paints itself.                                                                    |
+| `ClaimStatus`                                        | A claim's status, with the colour and icon the Claims tab shows for it.                                                                |
+| `PanelComponents`, `PanelIcons`                      | Shared Swing building blocks, and the small icons drawn in code.                                                                       |
+| `Countdown`                                          | Durations as the panel shows them: "Ends in 3 days", "12m".                                                                            |
 
 ### Pairing
 
@@ -160,18 +160,6 @@ which shows whatever the team is on now (`followed` in the board) and so moves o
 "I'm hunting this tile" and "Stop hunting" in a tile's card send `POST /plugin/hunts`, which tells
 the team as the website's own button does, then ask for the board again. Pinning a tile sends
 nothing: hunting is for the team, a pin only for the player's screen.
-
-### Big drops
-
-"Share my big drops" is off until the player switches it on, and its state goes with every session
-and board request so the event's organizers can see how many share. While it is on, each item of a
-drop that no tile of a running event counts is priced with RuneLite's own Grand Exchange price, the
-whole stack, and sent as `big_drop` when a running event that posts big drops would take it (worth at
-least its `minGp`). A drop a tile counts is a claim and never a big drop. A pet is sent whatever its
-value, to an event that posts pets: the game's message for a pet the player received, then the
-collection log's name for it (`PetNames`). A duplicate pet, which the player does not get, is not
-sent. No screenshot goes with a big drop. The website decides again, event by event, and its answer
-names the events that posted it, which the chat says.
 
 ### Addresses
 

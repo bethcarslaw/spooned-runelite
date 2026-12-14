@@ -44,8 +44,6 @@ enum ClaimStatus
 	PENDING("Waiting for a mod", Brand.REVIEW, PanelIcons.clock(Brand.REVIEW)),
 	// Rejected, then appealed: waiting for a mod again, as a pending claim is
 	APPEALED("Appealed", Brand.REVIEW, PanelIcons.clock(Brand.REVIEW)),
-	// A big drop the player shared. Not a claim, so it has none of a claim's colours
-	SHARED("Shared in Discord", Brand.GOLD, PanelIcons.speechBubble(Brand.GOLD)),
 	// The last two are drops the plugin has not turned into a claim, so the server never reports them
 	RETRYING("Retrying soon", Brand.GOLD, PanelIcons.clock(Brand.GOLD)),
 	NOT_SUBMITTED("Not submitted", ColorScheme.MEDIUM_GRAY_COLOR, null);
@@ -68,7 +66,7 @@ enum ClaimStatus
 
 	/**
 	 * Maps the status string of a claim from the server. Anything that is not
-	 * a decision, a question, an appeal or a shared drop is {@link #PENDING}.
+	 * a decision, a question or an appeal is {@link #PENDING}.
 	 */
 	static ClaimStatus of(String status)
 	{
@@ -87,8 +85,6 @@ enum ClaimStatus
 				return NEEDS_INFO;
 			case "appealed":
 				return APPEALED;
-			case "shared":
-				return SHARED;
 			default:
 				return PENDING;
 		}

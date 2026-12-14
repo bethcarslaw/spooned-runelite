@@ -130,42 +130,13 @@ public class MessagesTest
 	}
 
 	@Test
-	public void writesABigDrop()
+	public void asksAboutTheAccountAndSaysNothingElse()
 	{
-		JsonObject json = gson.toJsonTree(new Messages.BigDrop(account, "Abyssal whip", 1, 1_617_204L, "Abyssal demon", false))
-			.getAsJsonObject();
-
-		assertEquals("big_drop", json.get("type").getAsString());
-		assertEquals(account.accountKey, json.get("accountKey").getAsString());
-		assertEquals("Zezima", json.get("rsn").getAsString());
-		assertEquals("Abyssal whip", json.get("item").getAsString());
-		assertEquals(1, json.get("quantity").getAsInt());
-		assertEquals(1_617_204L, json.get("gp").getAsLong());
-		assertEquals("Abyssal demon", json.get("source").getAsString());
-		assertFalse(json.get("pet").getAsBoolean());
-		assertEquals(8, json.size());
-	}
-
-	@Test
-	public void leavesOutTheSourceOfAPetWhenItIsNotKnown()
-	{
-		JsonObject json = gson.toJsonTree(new Messages.BigDrop(account, "Heron", 1, 0, null, true)).getAsJsonObject();
-
-		assertFalse(json.has("source"));
-		assertTrue(json.get("pet").getAsBoolean());
-		assertEquals(0, json.get("gp").getAsLong());
-	}
-
-	@Test
-	public void saysWhetherThePlayerSharesBigDropsWithEverySessionRequest()
-	{
-		JsonObject json = gson.toJsonTree(new Messages.SessionRequest(account, true)).getAsJsonObject();
+		JsonObject json = gson.toJsonTree(new Messages.SessionRequest(account)).getAsJsonObject();
 
 		assertEquals(account.accountKey, json.get("accountKey").getAsString());
 		assertEquals("Zezima", json.get("rsn").getAsString());
-		assertTrue(json.get("shareBigDrops").getAsBoolean());
-		assertFalse(gson.toJsonTree(new Messages.SessionRequest(account, false)).getAsJsonObject()
-			.get("shareBigDrops").getAsBoolean());
+		assertEquals(2, json.size());
 	}
 
 	@Test
@@ -183,32 +154,17 @@ public class MessagesTest
 	}
 
 	@Test
-	public void readsWhatABingoPostsAsABigDrop()
-	{
-		Session session = gson.fromJson("{\"bingos\":[{\"name\":\"Winter Bingo\",\"phase\":\"live\","
-			+ "\"bigDrops\":{\"minGp\":1000000,\"pets\":true}},{\"name\":\"Mini Bingo\",\"bigDrops\":null}]}",
-			Session.class);
-
-		assertEquals(1_000_000L, session.bingos.get(0).bigDrops.minGp);
-		assertTrue(session.bingos.get(0).bigDrops.pets);
-		assertNull(session.bingos.get(1).bigDrops);
-	}
-
-	@Test
-	public void readsTheHuntsAppealsAndSharedDropsOnABoard()
+	public void readsTheHuntsAndAppealsOnABoard()
 	{
 		Boards.Board board = gson.fromJson("{\"tiles\":[{\"id\":\"zulrah\",\"hunters\":[\"Rae\",\"Milo\"],"
 			+ "\"youHunt\":true}],\"claims\":["
-			+ "{\"claim\":\"Abyssal whip\",\"tileId\":\"\",\"tile\":\"\",\"status\":\"shared\",\"reason\":null,"
-			+ "\"appealUntil\":null,\"note\":\"Big drop · 1.6M · not a claim\",\"at\":\"2026-12-01T20:21:00.000Z\"},"
 			+ "{\"claim\":\"Tanzanite fang\",\"tileId\":\"zulrah\",\"tile\":\"Zulrah uniques\",\"status\":\"rejected\","
-			+ "\"reason\":\"No code in the screenshot\",\"appealUntil\":\"2026-12-02T20:18:00.000Z\",\"note\":null,"
+			+ "\"reason\":\"No code in the screenshot\",\"appealUntil\":\"2026-12-02T20:18:00.000Z\","
 			+ "\"at\":\"2026-12-01T20:18:00.000Z\"}]}", Boards.Board.class);
 
 		assertTrue(board.tiles().get(0).youHunt);
-		assertEquals("Big drop · 1.6M · not a claim", board.claims().get(0).note);
-		assertEquals(ClaimStatus.SHARED, ClaimStatus.of(board.claims().get(0).status));
-		assertEquals("2026-12-02T20:18:00.000Z", board.claims().get(1).appealUntil);
+		assertEquals(ClaimStatus.REJECTED, ClaimStatus.of(board.claims().get(0).status));
+		assertEquals("2026-12-02T20:18:00.000Z", board.claims().get(0).appealUntil);
 		assertFalse(gson.fromJson("{\"id\":\"zulrah\"}", Boards.Tile.class).youHunt);
 	}
 

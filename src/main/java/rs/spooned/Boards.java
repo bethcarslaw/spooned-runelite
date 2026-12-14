@@ -270,29 +270,23 @@ final class Boards
 		boolean yours;
 	}
 
-	/**
-	 * One of the player's claims, or a big drop they shared, which is listed
-	 * with the claims but is not one: it has no tile, only a note.
-	 */
+	/** One of the player's claims. */
 	static final class Claim
 	{
 		String claim;
-		/** Empty for a shared big drop. */
 		String tileId;
-		/** The tile's name. Empty for a shared big drop. */
+		/** The tile's name. */
 		String tile;
 		/**
-		 * {@code pending}, {@code needs_info}, {@code approved}, {@code rejected},
-		 * {@code appealed} (rejected, then appealed, and waiting for a different
-		 * mod) or {@code shared} (a big drop).
+		 * {@code pending}, {@code needs_info}, {@code approved}, {@code rejected}
+		 * or {@code appealed} (rejected, then appealed, and waiting for a
+		 * different mod).
 		 */
 		String status;
 		/** The mod's message, on a rejection, an appealed rejection or a request for more information. */
 		String reason;
 		/** Until when a rejected claim can be appealed on the website, as ISO-8601. Null when it cannot. */
 		String appealUntil;
-		/** For a shared big drop, in place of a tile: {@code Big drop · 1.6M · not a claim}. Null for a claim. */
-		String note;
 		String at;
 	}
 

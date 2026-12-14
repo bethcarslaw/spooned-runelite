@@ -153,42 +153,6 @@ public class ChatLinesTest
 	}
 
 	@Test
-	public void saysWhereABigDropWasShared()
-	{
-		Messages.Event whip = new Messages.BigDrop(account, "Abyssal whip", 1, 1_617_204, "Abyssal demon", false);
-
-		assertEquals(
-			Collections.singletonList("Your Abyssal whip (1.6M) was shared in Winter Bingo's big drops channel."),
-			ChatLines.forReceipt(whip, receipt("{\"claimed\":0,\"shared\":[\"Winter Bingo\"]}")));
-		assertEquals(
-			Arrays.asList("Your Abyssal whip (1.6M) was shared in Winter Bingo's big drops channel.",
-				"Your Abyssal whip (1.6M) was shared in Mini Bingo's big drops channel."),
-			ChatLines.forReceipt(whip, receipt("{\"shared\":[\"Winter Bingo\",\"Mini Bingo\"]}")));
-	}
-
-	@Test
-	public void givesAStacksQuantityAndAPetNoValue()
-	{
-		Messages.Event scales = new Messages.BigDrop(account, "Zulrah's scales", 5000, 850_000, "Zulrah", false);
-		Messages.Event mole = new Messages.BigDrop(account, "Baby mole", 1, 0, "Giant Mole", true);
-		SpoonedApi.Receipt receipt = receipt("{\"shared\":[\"Winter Bingo\"]}");
-
-		assertEquals(Collections.singletonList("Your 5,000 × Zulrah's scales (850K) was shared in Winter Bingo's big drops channel."),
-			ChatLines.forReceipt(scales, receipt));
-		assertEquals(Collections.singletonList("Your Baby mole was shared in Winter Bingo's big drops channel."),
-			ChatLines.forReceipt(mole, receipt));
-	}
-
-	@Test
-	public void saysNothingForABigDropNoEventShared()
-	{
-		Messages.Event whip = new Messages.BigDrop(account, "Abyssal whip", 1, 1_617_204, null, false);
-
-		assertEquals(Collections.emptyList(), ChatLines.forReceipt(whip, receipt("{\"shared\":[]}")));
-		assertEquals(Collections.emptyList(), ChatLines.forReceipt(whip, receipt("{\"claimed\":0}")));
-	}
-
-	@Test
 	public void saysNothingForALogoutOrADropNoTileWanted()
 	{
 		assertEquals(Collections.emptyList(),

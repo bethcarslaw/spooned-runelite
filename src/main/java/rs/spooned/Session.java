@@ -107,8 +107,6 @@ final class Session
 		Integer doubleTake;
 		/** The UTC day {@code eventCode} is for, as {@code 2026-12-01}, where the code changes daily. Null otherwise. */
 		String eventCodeDay;
-		/** What it posts as a big drop, for a player who shares them. Null when it posts none. */
-		BigDrops bigDrops;
 		/**
 		 * While a random event takes any single item worth enough, the least it
 		 * must be worth in coins, by RuneLite's own price. Null otherwise.
@@ -191,13 +189,6 @@ final class Session
 		long shotsFrom;
 		/** Player kills: {@code wilderness} or {@code anywhere}. */
 		String where;
-	}
-
-	/** A drop worth at least {@code minGp} coins, or a pet whatever its value when {@code pets}. */
-	static final class BigDrops
-	{
-		long minGp;
-		boolean pets;
 	}
 
 	static final class OtherSignup

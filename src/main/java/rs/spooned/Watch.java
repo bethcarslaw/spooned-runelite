@@ -53,21 +53,6 @@ final class Watch
 	private final Set<String> proofItems = new HashSet<>();
 	private final Set<String> proofBosses = new HashSet<>();
 	private final SeenWatch seen;
-	// For the bingos that post big drops
-	private final List<BigDropRule> bigDrops = new ArrayList<>();
-
-	/** A bingo's smallest big drop, and the items its tiles count, which are claims there and never big drops. */
-	private static final class BigDropRule
-	{
-		final Session.BigDrops rule;
-		final Set<String> tileItems = new HashSet<>();
-
-		BigDropRule(Session.Bingo bingo)
-		{
-			rule = bingo.bigDrops;
-			bingo.items().forEach(item -> tileItems.add(Names.plain(item)));
-		}
-	}
 
 	private Watch(List<Session.Bingo> playing)
 	{
@@ -76,11 +61,6 @@ final class Watch
 
 		for (Session.Bingo bingo : playing)
 		{
-			if (bingo.bigDrops != null)
-			{
-				bigDrops.add(new BigDropRule(bingo));
-			}
-
 			if (bingo.stats)
 			{
 				bingo.kills().forEach(boss -> killCounts.add(Names.boss(boss)));
@@ -195,27 +175,6 @@ final class Watch
 		for (Session.Bingo bingo : bingosWithEventCode())
 		{
 			if (bingo.doubleTake != null && bingo.doubleTake > 0)
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	/**
-	 * Whether a drop would be posted as a big drop by any running bingo: one
-	 * that posts big drops, has no tile that counts the item, and takes a drop
-	 * worth {@code gp} coins, or a pet. The website decides again, bingo by
-	 * bingo; this only keeps the plugin from sending drops no bingo would post.
-	 */
-	boolean isBigDrop(String itemName, long gp, boolean pet)
-	{
-		String item = Names.plain(itemName);
-
-		for (BigDropRule bingo : bigDrops)
-		{
-			if (!bingo.tileItems.contains(item) && (gp >= bingo.rule.minGp || (pet && bingo.rule.pets)))
 			{
 				return true;
 			}

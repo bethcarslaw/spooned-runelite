@@ -87,28 +87,6 @@ public class ReceiptTest
 	}
 
 	@Test
-	public void saysWhereABigDropWasShared()
-	{
-		Messages.Event whip = new Messages.BigDrop(account, "Abyssal whip", 1, 1_617_204, "Abyssal demon", false);
-		SpoonedApi.Receipt receipt = gson.fromJson(
-			"{\"pinged\":0,\"claimed\":0,\"refused\":null,\"sent\":[],\"shared\":[\"Winter Bingo\"]}", SpoonedApi.Receipt.class);
-
-		assertEquals("Shared in the big drops channel of Winter Bingo", EventSender.outcome(whip, receipt));
-		assertEquals(SendResult.DONE, EventSender.resultOf(receipt));
-	}
-
-	@Test
-	public void saysABigDropNoEventPostsWasNotShared()
-	{
-		Messages.Event whip = new Messages.BigDrop(account, "Abyssal whip", 1, 1_617_204, "Abyssal demon", false);
-		SpoonedApi.Receipt receipt = gson.fromJson("{\"pinged\":0,\"claimed\":0,\"shared\":[]}", SpoonedApi.Receipt.class);
-
-		// Not "No matching tile on the board": a big drop is never for a tile
-		assertEquals("Not shared: no event posts this drop as a big drop", EventSender.outcome(whip, receipt));
-		assertEquals(SendResult.IGNORED, EventSender.resultOf(receipt));
-	}
-
-	@Test
 	public void saysWhatALogoutDidForTheStats()
 	{
 		Messages.Event logout = new Messages.Logout(account);
