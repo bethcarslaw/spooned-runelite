@@ -13,11 +13,12 @@ The plugin is written beside the website, whose code is not public, and copied h
 | `EventSender`                                        | Sends claims, big drops, kill counts and logouts as the player's settings allow, tries again later, and keeps the last few for the panel.              |
 | `PanelActions`                                       | What each press in the panel does.                                                                                                                     |
 | `DropWatcher`                                        | Loot, collection log and kill time events from the game, turned into claims for tiles that take them, and into big drops for a player who shares them. |
-| `PetNames`                                           | Which new collection log item is the pet that the game's pet message announced.                                                                        |
+| `PetNames`                                           | Which new collection log item or untradeable drop is the pet that the game's pet message announced.                                                    |
 | `SeenWatcher`                                        | Laps, raid clears, combat tasks, diaries, loot value and player kills, for tiles that count them: sessions and their claims.                           |
 | `SeenWatch`, `SeenKind`                              | Which of those the tiles of the events being played ask for, and with which settings.                                                                  |
 | `SeenChat`                                           | Parses the game's lap, raid, combat task and diary lines. Each pattern says where its wording comes from.                                              |
-| `PlaySession`, `RaidClears`, `Diaries`               | A session from its first lap, task, drop or kill to its end; raid clears and the deaths since going in; diaries done at login.                         |
+| `PlaySession`, `RaidClears`, `PlayerKills`           | A session from its first lap, task, drop or kill to its end; raid clears and the deaths since going in; each player kill counted once.                 |
+| `Diaries`, `CombatTasks`                             | The diaries and combat tasks already complete at login.                                                                                                |
 | `Shots`, `Camera`                                    | Which of a claim's screenshots are kept and in what order; taking them and their double takes.                                                         |
 | `SeenRecords`, `SeenLines`                           | The record a claim of play carries, field for field; the chat lines and the panel's session box.                                                       |
 | `EventCodeDays`                                      | Event codes that change at 00:00 UTC: asking for the new one and saying it in chat.                                                                    |
@@ -89,7 +90,9 @@ when a bingo is waiting on another of the player's characters.
 RuneLite's Loot Tracker reports kills from the game server's own record of them, and loot from
 chests and activities by name. While the Loot Tracker is off the plugin reads the server's record
 itself. The collection log's message and popup name new items, pets among them, and a few drops
-are announced only in chat. Loot another plugin hands the Loot Tracker is left alone.
+are announced only in chat. A pet the player has had before is not new to the collection log, so the
+game's untradeable drop line names it. Loot another plugin hands the Loot Tracker is left alone, and
+so is a chat line another plugin writes as if it were the game's.
 
 ### Play beyond drops
 
@@ -110,12 +113,15 @@ with a record of what it saw (`SeenRecords`). Sessions are kept in memory only. 
 diary are each a claim of their own, at once.
 
 Only the game's own chat lines are read (GAMEMESSAGE and SPAM, plus the friends chat notification that
-Chambers of Xeric's completion comes as), so no other player can write one. Deaths in a raid are
+Chambers of Xeric's completion comes as, and the message box, MESBOX, that tells of a completed
+diary), so no other player can write one. Deaths in a raid are
 `ActorDeath` on the player's own character since going into an instance: every raid is one, entered
-from a lobby that is not. Diaries complete at login are read from the game's varbits, and their
-completion line is then never claimed. Player kills are RuneLite's `PlayerLootReceived`, with the
-game's Wilderness varbit; inside a Last Man Standing game (its `BR_INGAME` varbit) a kill is a Last
-Man Standing kill. Loot is the Loot Tracker's, as for drops, priced with
+from a lobby that is not. Diaries and combat tasks complete at login are read from the game's varbits
+and varps, a few ticks in, and are then never claimed: with the game's setting for repeat completions
+on, an old task is announced as a new one is. A player kill is seen by its loot (RuneLite's
+`PlayerLootReceived`), by a new loot key in the inventory, or by Last Man Standing's own count of
+kills (`BR_KILLCOUNT`), and `PlayerKills` counts it once. The game's Wilderness varbit says where it
+was. Loot is the Loot Tracker's, as for drops, priced with
 `ItemManager.getItemPriceWithSource(id, false)`: RuneLite's own Grand Exchange price, never the
 wiki's, which RuneLite uses by default.
 
@@ -214,7 +220,7 @@ ones, set `SPOONED_ITEM_PICTURES` to a folder of the game's pictures named by it
 The test folder also holds `::spoon` chat commands, loaded only by `./gradlew run`, that make the
 events a real drop would and hand them to this plugin alone. They are never put on RuneLite's event
 bus, where every other installed plugin would hear them. `::spoon lap 1216 Ardougne Rooftop` is a
-lap, `::spoon game <line>` any line of the game's (a raid's, a combat task's, a diary's),
+lap, `::spoon game <line>` any line of the game's (a raid's, a combat task's),
 `::spoon notice <line>` a notification line as Chambers of Xeric tells of a clear, `::spoon death` your
 own death and `::spoon pk` a player kill. `SpoonedTestCommandsPlugin` lists them all.
 

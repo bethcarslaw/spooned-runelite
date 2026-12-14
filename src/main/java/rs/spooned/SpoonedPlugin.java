@@ -376,7 +376,6 @@ public class SpoonedPlugin extends Plugin
 	void loggedIn(Account account)
 	{
 		this.account = account;
-		seenWatcher.loggedIn();
 		refreshSession();
 		updatePanel();
 	}

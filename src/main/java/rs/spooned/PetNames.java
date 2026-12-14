@@ -27,7 +27,7 @@ package rs.spooned;
 /**
  * Names the pet that the game's pet message announces. The message does not
  * name the pet; the collection log does, a tick or two later, when the pet
- * is new to it.
+ * is new to it, and the untradeable drop line can when the pet is not.
  *
  * A kill that brings a pet can also bring a new unique, which the collection
  * log names too. A pet never drops with a kill's loot, so an item that came
@@ -76,6 +76,12 @@ final class PetNames
 
 		clear();
 		return item;
+	}
+
+	/** Whether a pet has come and is not named yet. */
+	boolean isWaiting()
+	{
+		return messageTick >= 0;
 	}
 
 	/** Whether the pet has waited for its name longer than the collection log takes. */

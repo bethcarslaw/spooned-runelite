@@ -47,6 +47,7 @@ public class WorldsTest
 	{
 		assertFalse(Worlds.countsOnHiscores(EnumSet.of(WorldType.MEMBERS, WorldType.SEASONAL)));
 		assertFalse(Worlds.countsOnHiscores(EnumSet.of(WorldType.DEADMAN)));
+		assertFalse(Worlds.countsOnHiscores(EnumSet.of(WorldType.MEMBERS, WorldType.HARDCORE_MAIN)));
 		assertFalse(Worlds.countsOnHiscores(EnumSet.of(WorldType.BETA_WORLD)));
 		assertFalse(Worlds.countsOnHiscores(EnumSet.of(WorldType.MEMBERS, WorldType.TOURNAMENT_WORLD)));
 		assertFalse(Worlds.countsOnHiscores(EnumSet.of(WorldType.FRESH_START_WORLD)));

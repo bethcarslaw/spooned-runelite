@@ -34,13 +34,15 @@ final class Worlds
 {
 	/**
 	 * Worlds whose play is not on the main hiscores, or is not kept at all:
-	 * Leagues and other seasonal worlds, Deadman, beta and tournament worlds,
-	 * fresh start worlds, and the minigame worlds where nothing is saved. A
-	 * kill count line from one says nothing the hiscores will confirm.
+	 * Leagues and other seasonal worlds, Deadman, Hardcore Worlds, beta and
+	 * tournament worlds, fresh start worlds, and the minigame worlds where
+	 * nothing is saved. A kill count line from one says nothing the hiscores
+	 * will confirm.
 	 */
 	private static final Set<WorldType> NOT_COUNTED = Collections.unmodifiableSet(EnumSet.of(
 		WorldType.SEASONAL,
 		WorldType.DEADMAN,
+		WorldType.HARDCORE_MAIN,
 		WorldType.BETA_WORLD,
 		WorldType.TOURNAMENT_WORLD,
 		WorldType.FRESH_START_WORLD,

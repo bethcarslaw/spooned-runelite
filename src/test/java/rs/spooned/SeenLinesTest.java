@@ -92,8 +92,8 @@ public class SeenLinesTest
 	public void countsASessionAsEachTileCountsIt()
 	{
 		PlaySession tasks = new PlaySession(1, SeenKind.COMBAT_TASKS, null, false);
-		tasks.task(new SeenChat.CombatTask("Perfect Zulrah", "Elite", 4), AT);
-		tasks.task(new SeenChat.CombatTask("Noxious Foe", "Easy", 1), AT);
+		tasks.task(new SeenChat.CombatTask(null, "Perfect Zulrah", "Elite", 4), AT);
+		tasks.task(new SeenChat.CombatTask(null, "Noxious Foe", "Easy", 1), AT);
 
 		assertEquals("1 combat task", SeenLines.counted(tasks, tile("{\"kind\":\"combat_tasks\",\"by\":\"tasks\",\"tier\":\"Hard\"}")));
 		assertEquals("5 points", SeenLines.counted(tasks, tile("{\"kind\":\"combat_tasks\",\"by\":\"points\",\"tier\":\"Easy\"}")));

@@ -69,7 +69,7 @@ public class PlaySessionTest
 	public void endsAfterTheEventsMinutesWithNothingNew()
 	{
 		PlaySession session = new PlaySession(1, SeenKind.COMBAT_TASKS, null, false);
-		session.task(new SeenChat.CombatTask("Perfect Zulrah", "Elite", 4), START);
+		session.task(new SeenChat.CombatTask(null, "Perfect Zulrah", "Elite", 4), START);
 
 		assertFalse(session.isIdle(START.plusSeconds(599), 10));
 		assertTrue(session.isIdle(START.plusSeconds(600), 10));

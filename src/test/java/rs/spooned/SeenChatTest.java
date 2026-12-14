@@ -114,6 +114,18 @@ public class SeenChatTest
 	}
 
 	@Test
+	public void readsTheGamesNumberForATask()
+	{
+		SeenChat.CombatTask line = SeenChat.combatTask(GameChat.plain("CA_ID:398|Congratulations, you've completed"
+			+ " an easy combat task: @ach_comp@Into the Den of Giants</col> (1 point)."));
+
+		assertEquals(Integer.valueOf(398), line.id);
+		assertEquals("Into the Den of Giants", line.name);
+		assertEquals("Easy", line.tier);
+		assertNull(SeenChat.combatTask("Congratulations, you've completed a hard combat task: Whack-a-Mole.").id);
+	}
+
+	@Test
 	public void givesATaskWithoutPointsItsTiersPoints()
 	{
 		SeenChat.CombatTask task = SeenChat.combatTask("Congratulations, you've completed a master combat task: Wardens Expert.");
@@ -122,21 +134,6 @@ public class SeenChatTest
 		assertEquals("Master", task.tier);
 		assertEquals(5, task.points);
 		assertNull(SeenChat.combatTask("Congratulations, you've completed a legendary combat task: Nothing."));
-	}
-
-	@Test
-	public void readsTheCombatTaskPopupFromItsPointsOrItsTier()
-	{
-		SeenChat.CombatTask fromPoints = SeenChat.combatTaskPopup("Task Completed: Perfect Zulrah (4 points)");
-		assertEquals("Perfect Zulrah", fromPoints.name);
-		assertEquals("Elite", fromPoints.tier);
-
-		SeenChat.CombatTask fromTier = SeenChat.combatTaskPopup("You have completed the Hard combat task: Whack-a-Mole");
-		assertEquals("Whack-a-Mole", fromTier.name);
-		assertEquals("Hard", fromTier.tier);
-		assertEquals(3, fromTier.points);
-
-		assertNull(SeenChat.combatTaskPopup("Something else entirely"));
 	}
 
 	@Test
@@ -152,5 +149,22 @@ public class SeenChatTest
 		assertEquals("Lumbridge & Draynor", SeenChat.diary(
 			"Congratulations! You have completed all of the easy tasks in the Lumbridge & Draynor area.").area);
 		assertNull(SeenChat.diary("Congratulations! You have completed all of the starter tasks in the Varrock area."));
+	}
+
+	@Test
+	public void namesADiarysAreaWhenTheGameNamesItDifferently()
+	{
+		// The game's own wording, from Dink's tests
+		assertEquals("Western Provinces", SeenChat.diary("Congratulations! You have completed all of the hard tasks in the"
+			+ " Western Province area. Speak to the Elder Gnome child at the Gnome Stronghold to claim your reward.").area);
+		assertEquals("Fremennik", SeenChat.diaryArea("Fremennik Province"));
+		assertEquals("Kourend & Kebos", SeenChat.diaryArea("Kourend"));
+
+		for (String area : SeenChat.DIARY_AREAS)
+		{
+			assertEquals(area, SeenChat.diaryArea(area));
+		}
+
+		assertEquals("Varlamore", SeenChat.diaryArea("Varlamore"));
 	}
 }

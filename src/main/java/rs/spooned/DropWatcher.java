@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 import javax.inject.Inject;
 import javax.inject.Singleton;
-import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.ScriptID;
 import net.runelite.api.events.ChatMessage;
@@ -65,11 +64,11 @@ import net.runelite.http.api.loottracker.LootRecordType;
  * kills and loot from chests and activities. While the Loot Tracker is off,
  * {@link ServerNpcLoot} is read instead, which covers kills only. New
  * collection log items come from the chat line and the popup, which is the
- * only place a new pet is named.
+ * only place a new pet is named. A pet the character has had before is named
+ * by the game's untradeable drop line instead.
  *
  * The same loot goes to {@link SeenWatcher} for tiles that count what loot
- * is worth, and so does the combat task popup, which this class reads with
- * the collection log's.
+ * is worth.
  */
 @Singleton
 class DropWatcher
@@ -92,7 +91,7 @@ class DropWatcher
 	private int pickpocketTick = -1;
 	/** NOTIFICATION_START has fired; the popup's text is set by the time NOTIFICATION_DELAY does. */
 	private boolean popupStarted;
-	/** A pet arrived that the collection log never named, so it could not be claimed. */
+	/** A pet arrived that the game never named, so it could not be claimed. */
 	private boolean petUnnamed;
 	/** Where the last loot came from, and its tick: a pet's source, which its own message does not say. */
 	private String lootSource;
@@ -213,22 +212,15 @@ class DropWatcher
 				return;
 			}
 
-			String title = client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE);
-
-			if ("Collection log".equalsIgnoreCase(title))
+			if ("Collection log".equalsIgnoreCase(client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE)))
 			{
 				String item = GameChat.collectionLogPopupItem(
-					Text.removeTags(client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN)));
+					GameChat.plain(client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN)));
 
 				if (item != null)
 				{
 					handleCollectionLog(item);
 				}
-			}
-			else if (SeenChat.COMBAT_TASK_POPUP_TITLE.equalsIgnoreCase(title))
-			{
-				// A player may see a combat task as this popup in place of its chat line.
-				seenWatcher.combatTaskPopup(Text.removeTags(client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN)));
 			}
 		}
 	}
@@ -261,17 +253,12 @@ class DropWatcher
 	@Subscribe
 	public void onChatMessage(ChatMessage chatMessage)
 	{
-		ChatMessageType type = chatMessage.getType();
-
-		// The types ChatCommandsPlugin reads kill counts and personal bests from.
-		if (!plugin.isWatching() || (type != ChatMessageType.GAMEMESSAGE
-			&& type != ChatMessageType.SPAM
-			&& type != ChatMessageType.FRIENDSCHATNOTIFICATION))
+		if (!plugin.isWatching() || !GameChat.isFromGame(chatMessage))
 		{
 			return;
 		}
 
-		String message = Text.removeTags(chatMessage.getMessage());
+		String message = GameChat.plain(chatMessage.getMessage());
 		int tick = client.getTickCount();
 
 		if (GameChat.isPickpocket(message))
@@ -305,6 +292,18 @@ class DropWatcher
 		if (item != null)
 		{
 			handleCollectionLog(item);
+			return;
+		}
+
+		String untradeable = GameChat.untradeableDrop(message);
+
+		if (untradeable != null)
+		{
+			if (pets.isWaiting())
+			{
+				handleUntradeable(untradeable);
+			}
+
 			return;
 		}
 
@@ -446,25 +445,43 @@ class DropWatcher
 	{
 		// Decided at the end of the tick. The same drop usually arrives as loot too,
 		// and loot from this tick is claimed instead: it has the source and quantity.
+		clientThread.invokeAtTickEnd(() -> newItem(item));
+	}
+
+	/**
+	 * An untradeable drop named while a pet waits for its name. It is the pet
+	 * unless the same item came as loot, as a clue scroll from the same kill
+	 * does. The collection log does not name a pet the character has had before.
+	 */
+	private void handleUntradeable(String item)
+	{
 		clientThread.invokeAtTickEnd(() ->
 		{
-			Account account = plugin.getAccount();
-			Watch watch = plugin.getWatch();
-			int tick = client.getTickCount();
-
-			if (account != null && watch.wantsItem(item) && recentDrops.shouldSendCollectionLog(item, tick))
+			if (!recentDrops.wasLooted(item, client.getTickCount()))
 			{
-				sender.submitClaim(new Messages.CollectionLog(account, item), watch.wantsScreenshotOfItem(item));
-			}
-
-			// A pet waiting for its name may be this item
-			String pet = pets.collectionLog(item, recentDrops.wasLooted(item, tick));
-
-			if (pet != null)
-			{
-				sharePet(pet);
+				newItem(item);
 			}
 		});
+	}
+
+	private void newItem(String item)
+	{
+		Account account = plugin.getAccount();
+		Watch watch = plugin.getWatch();
+		int tick = client.getTickCount();
+
+		if (account != null && watch.wantsItem(item) && recentDrops.shouldSendCollectionLog(item, tick))
+		{
+			sender.submitClaim(new Messages.CollectionLog(account, item), watch.wantsScreenshotOfItem(item));
+		}
+
+		// A pet waiting for its name may be this item
+		String pet = pets.collectionLog(item, recentDrops.wasLooted(item, tick));
+
+		if (pet != null)
+		{
+			sharePet(pet);
+		}
 	}
 
 	/**

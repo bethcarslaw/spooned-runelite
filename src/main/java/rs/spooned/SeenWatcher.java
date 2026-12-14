@@ -41,17 +41,20 @@ import javax.inject.Singleton;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.ItemComposition;
+import net.runelite.api.ItemContainer;
 import net.runelite.api.WorldView;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
+import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.VarbitChanged;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.PlayerLootReceived;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemStack;
-import net.runelite.client.util.Text;
 
 /**
  * Watches for the play beyond drops that a tile counts, and submits it as
@@ -68,8 +71,12 @@ import net.runelite.client.util.Text;
 @Singleton
 class SeenWatcher
 {
-	/** The combat task popup and its chat line may both tell of one task within this many ticks. */
-	private static final int TASK_REPEAT_TICKS = 10;
+	/** What a kill in the Wilderness leaves in the inventory, for a player with loot keys on. */
+	private static final Set<Integer> LOOT_KEYS = Set.of(ItemID.WILDY_LOOT_KEY0, ItemID.WILDY_LOOT_KEY1,
+		ItemID.WILDY_LOOT_KEY2, ItemID.WILDY_LOOT_KEY3, ItemID.WILDY_LOOT_KEY4);
+
+	/** The game may still be sending what the character has and has done for this many ticks after a login. From Dink. */
+	private static final int LOGIN_TICKS = 4;
 
 	/** The website's limit on what one item may be worth. */
 	private static final long MAX_GP = 2_000_000_000L;
@@ -86,11 +93,12 @@ class SeenWatcher
 	/** Claims whose play has ended, each submitted once its pictures have come. */
 	private final List<Finishing> finishing = new ArrayList<>();
 	private final RaidClears raids = new RaidClears();
-	/** The diaries already complete when the character logged in. Null until then. */
+	private final PlayerKills kills = new PlayerKills();
+	/** The diaries and combat tasks complete at login, and since. Null until they are read. */
 	private Set<String> diariesDone;
+	private Set<Integer> tasksDone;
+	private int ticksLoggedIn;
 	private int nextSessionId;
-	private String lastTask;
-	private int lastTaskTick;
 
 	/** A claim whose play has ended, waiting for its last pictures. */
 	private static final class Finishing
@@ -122,19 +130,30 @@ class SeenWatcher
 		this.sender = sender;
 	}
 
-	/** Called once the character's name is known, when the game's varbits are in. */
-	void loggedIn()
-	{
-		diariesDone = Diaries.completed(client::getVarbitValue);
-	}
-
 	/** Drops everything tied to the character that was logged in. End its sessions first. */
 	void reset()
 	{
 		dropSessions();
 		raids.reset();
+		forgetDone();
+	}
+
+	/**
+	 * What the character had done is read again at the next login or after a
+	 * hop: a Leagues or Deadman world has a record of its own.
+	 */
+	private void forgetDone()
+	{
 		diariesDone = null;
-		lastTask = null;
+		tasksDone = null;
+		ticksLoggedIn = 0;
+	}
+
+	private void readDone()
+	{
+		diariesDone = Diaries.completed(client::getVarbitValue);
+		tasksDone = CombatTasks.completed(client::getVarpValue);
+		kills.start(lootKeys(client.getItemContainer(InventoryID.INV)), client.getVarbitValue(VarbitID.BR_KILLCOUNT));
 	}
 
 	/** Drops the sessions in progress and the claims waiting for their pictures, submitting none of them. */
@@ -150,15 +169,26 @@ class SeenWatcher
 	{
 		ChatMessageType type = chatMessage.getType();
 
-		// Only the game's own lines, which no other player can write. Chambers of Xeric tells of a
-		// completed raid in the friends chat, and only that line is read from there.
-		if (!plugin.isWatching() || (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM
-			&& type != ChatMessageType.FRIENDSCHATNOTIFICATION))
+		if (!plugin.isWatching())
 		{
 			return;
 		}
 
-		String message = Text.removeTags(chatMessage.getMessage());
+		// A completed diary is told of in a message box, and nothing else is read from one
+		if (type == ChatMessageType.MESBOX)
+		{
+			diary(SeenChat.diary(GameChat.plain(chatMessage.getMessage())));
+			return;
+		}
+
+		if (!GameChat.isFromGame(chatMessage))
+		{
+			return;
+		}
+
+		String message = GameChat.plain(chatMessage.getMessage());
+		// Chambers of Xeric tells of a completed raid in the friends chat, and only that line is
+		// read from there.
 		SeenChat.RaidLine raid = SeenChat.raid(message);
 
 		if (raid != null)
@@ -189,14 +219,6 @@ class SeenWatcher
 		if (task != null)
 		{
 			task(task);
-			return;
-		}
-
-		SeenChat.Diary diary = SeenChat.diary(message);
-
-		if (diary != null)
-		{
-			diary(diary);
 		}
 	}
 
@@ -211,14 +233,55 @@ class SeenWatcher
 
 	/**
 	 * A player died where their loot showed to this player, which is how
-	 * RuneLite tells of a kill. Inside Last Man Standing it is a kill there.
-	 * Who died is not looked at: a claim says only how many, and when.
+	 * RuneLite tells of a kill. Who died is not looked at: a claim says only
+	 * how many, and when.
 	 */
 	@Subscribe
 	public void onPlayerLootReceived(PlayerLootReceived loot)
 	{
-		boolean lms = client.getVarbitValue(VarbitID.BR_INGAME) == 1;
+		int keys = (int) loot.getItems().stream().filter(item -> LOOT_KEYS.contains(item.getId())).count();
 
+		if (kills.loot(keys, client.getTickCount()))
+		{
+			playerKill(client.getVarbitValue(VarbitID.BR_INGAME) == 1);
+		}
+	}
+
+	@Subscribe
+	public void onItemContainerChanged(ItemContainerChanged changed)
+	{
+		if (tasksDone != null && changed.getContainerId() == InventoryID.INV
+			&& kills.lootKeys(lootKeys(changed.getItemContainer()), client.getTickCount()))
+		{
+			playerKill(false);
+		}
+	}
+
+	@Subscribe
+	public void onVarbitChanged(VarbitChanged changed)
+	{
+		if (tasksDone != null && changed.getVarbitId() == VarbitID.BR_KILLCOUNT
+			&& kills.lmsCount(changed.getValue(), client.getTickCount()))
+		{
+			playerKill(true);
+		}
+	}
+
+	private static int lootKeys(ItemContainer inventory)
+	{
+		int keys = 0;
+
+		for (int key : LOOT_KEYS)
+		{
+			keys += inventory == null ? 0 : inventory.count(key);
+		}
+
+		return keys;
+	}
+
+	/** @param lms the kill was in Last Man Standing, and counts only there */
+	private void playerKill(boolean lms)
+	{
 		// Last Man Standing is played on worlds of its own, where nothing else counts
 		if (lms ? plugin.getAccount() == null : !plugin.isWatching())
 		{
@@ -248,6 +311,11 @@ class SeenWatcher
 		if (plugin.getAccount() == null)
 		{
 			return;
+		}
+
+		if (tasksDone == null && ++ticksLoggedIn >= LOGIN_TICKS)
+		{
+			readDone();
 		}
 
 		WorldView world = client.getTopLevelWorldView();
@@ -296,17 +364,6 @@ class SeenWatcher
 		changed(session);
 	}
 
-	/** The combat task popup's text, tags removed. From {@link DropWatcher}, which reads the popups. */
-	void combatTaskPopup(String text)
-	{
-		SeenChat.CombatTask task = SeenChat.combatTaskPopup(text);
-
-		if (task != null)
-		{
-			task(task);
-		}
-	}
-
 	/**
 	 * Ends every session at a logout or a world hop. Pictures still to come
 	 * are not waited for: they would show the login screen or a loading world.
@@ -324,6 +381,7 @@ class SeenWatcher
 		}
 
 		flush();
+		forgetDone();
 	}
 
 	/** "Submit now" in the panel: the session ends here and is submitted once its pictures are in. */
@@ -375,15 +433,11 @@ class SeenWatcher
 
 	private void task(SeenChat.CombatTask task)
 	{
-		int tick = client.getTickCount();
-
-		if (task.name.equalsIgnoreCase(lastTask) && tick - lastTaskTick <= TASK_REPEAT_TICKS)
+		// The game can announce a task each time it is done again. Only the first time counts.
+		if (tasksDone == null || task.id != null && !tasksDone.add(task.id))
 		{
 			return;
 		}
-
-		lastTask = task.name;
-		lastTaskTick = tick;
 
 		List<SeenWatch.Tile> tiles = plugin.getWatch().seen().combatTiles(task.tier);
 		PlaySession session = sessionFor(SeenKind.COMBAT_TASKS, null, tiles);
@@ -431,7 +485,7 @@ class SeenWatcher
 	private void diary(SeenChat.Diary diary)
 	{
 		// One already complete at login is not news, and none is claimed twice.
-		if (diariesDone == null || !diariesDone.add(Diaries.key(diary.area, diary.tier)))
+		if (diary == null || diariesDone == null || !diariesDone.add(Diaries.key(diary.area, diary.tier)))
 		{
 			return;
 		}

@@ -144,8 +144,8 @@ players and chat on screen at that moment are in it.
 Sessions are kept on your computer, in memory only, until they are submitted. Turning the plugin
 off drops a session that has not been submitted.
 
-The plugin counts nothing on Leagues, Deadman, beta and other special worlds, whose drops and kill
-counts are separate from your main game's. Last Man Standing kills are the one exception.
+The plugin counts nothing on Leagues, Deadman, Hardcore Worlds, beta and other special worlds, whose
+drops and kill counts are separate from your main game's. Last Man Standing kills are the one exception.
 
 Pairing gives the plugin a token of its own, which it keeps in RuneLite's settings for the profile
 you are using and sends only to spooned.rs. The token works for the plugin alone: it cannot sign in
@@ -203,6 +203,8 @@ computer. The scrambled ID lets the website tell your characters apart and follo
   cannot see loot from chests (raids, Barrows, clues).
 - Turn on the game setting **Collection log - New addition notification**. The plugin needs this
   notification to learn the name of a new pet.
+- Turn on the game settings **Loot drop notifications** and **Untradeable loot notifications**. For
+  a pet you have had before and lost, the plugin learns the pet's name from these notifications.
 - The plugin sees loot, new collection log items, laps, raid clears, combat tasks, diaries and
   player kills. For anything else a tile requires, such as something you made, bought or caught,
   submit a claim manually on the website.

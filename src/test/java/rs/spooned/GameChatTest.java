@@ -29,6 +29,8 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import net.runelite.api.ChatMessageType;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.gameval.ItemID;
 
 import org.junit.Test;
@@ -60,6 +62,56 @@ public class GameChatTest
 		// No count the game gives is that long.
 		assertNull(GameChat.killCount("Your Vorkath kill count is: 12345678901."));
 		assertNull(GameChat.killCount("Fight duration: 1:42.60 (new personal best)"));
+	}
+
+	/** The game has changed how it marks up its lines before, and each way has to read the same. */
+	@Test
+	public void readsALineHoweverTheGameMarksItUp()
+	{
+		for (String message : new String[]{
+			"Your Zulrah kill count is: <col=ff0000>1,204</col>.",
+			"Your Zulrah kill count is:<col=ff0000>1,204</col>.",
+			"Your Zulrah kill count is: @mes_hl_red@1,204</col>.",
+			"Your Zulrah kill count is: @or1@1,204</col>.",
+			"<int_0=1204>Your Zulrah kill count is: <col=ff0000><int_0:spacer></col>.",
+			"<str_boss_0=Zulrah><int_0=1204>Your <str_boss_0> kill count is: <int_0>."})
+		{
+			assertKillCount("Zulrah", 1204, GameChat.plain(message));
+		}
+	}
+
+	@Test
+	public void fillsInTheValuesALineCarriesInItsTags()
+	{
+		// One of the game's own, where a later value replaces an earlier one of the same name
+		assertEquals("Zezima received a drop: 6 x Dragon platelegs (965346 coins).", GameChat.plain("<img=10>Zezima received"
+			+ " a drop: <int_0=6><int_0:spacer> x Dragon platelegs<int_0=965346> (<int_0:spacer> coins)."));
+		assertEquals("A value never set: .", GameChat.plain("A value never set: <int_0>."));
+		assertEquals("It costs $5", GameChat.plain("<str_price=$5>It costs <str_price>"));
+	}
+
+	@Test
+	public void takesOnlyTheGamesOwnLines()
+	{
+		String pet = "You have a funny feeling like you're being followed.";
+
+		assertTrue(GameChat.isFromGame(line(ChatMessageType.GAMEMESSAGE, null, pet)));
+		assertTrue(GameChat.isFromGame(line(ChatMessageType.SPAM, "", pet)));
+		assertTrue(GameChat.isFromGame(line(ChatMessageType.FRIENDSCHATNOTIFICATION, null, pet)));
+		assertFalse("another player's words", GameChat.isFromGame(line(ChatMessageType.PUBLICCHAT, null, pet)));
+		assertFalse("another plugin's line", GameChat.isFromGame(line(ChatMessageType.GAMEMESSAGE, "runelite", pet)));
+	}
+
+	private static ChatMessage line(ChatMessageType type, String sender, String message)
+	{
+		return new ChatMessage(null, type, "", message, sender, 0);
+	}
+
+	@Test
+	public void readsTheItemOfAnUntradeableDrop()
+	{
+		assertEquals("Pet snakeling", GameChat.untradeableDrop("Untradeable drop: Pet snakeling"));
+		assertNull(GameChat.untradeableDrop("Valuable drop: Tanzanite fang (2,500,000 coins)"));
 	}
 
 	@Test
@@ -104,6 +156,16 @@ public class GameChatTest
 		// Never a time the game could not have written, however much it looks like one.
 		assertNull(GameChat.killTime("Fight duration: 1::42 (new personal best)"));
 		assertNull(GameChat.killTime("Fight duration: 1:42.60"));
+	}
+
+	/** Both lines of one real clear, as the game sent them. */
+	@Test
+	public void timesATombsClearByItsTotal()
+	{
+		assertNull(GameChat.killTime(GameChat.plain("Challenge complete: The Wardens. Duration: <col=ff0000>4:04.20</col>"
+			+ "<br>Tombs of Amascut: Entry Mode challenge completion time: <col=ff0000>14:45.00</col> (new personal best)")));
+		assertEquals(110580, GameChat.killTime(GameChat.plain(
+			"Tombs of Amascut: Entry Mode total completion time: <col=ff0000>18:25.80</col> (new personal best)")).time);
 	}
 
 	@Test
@@ -173,8 +235,7 @@ public class GameChatTest
 	@Test
 	public void readsTheItemFromTheCollectionLogsPopup()
 	{
-		// The popup's text, with its line break tag already removed.
-		assertEquals("Pet snakeling", GameChat.collectionLogPopupItem("New item:Pet snakeling"));
+		assertEquals("Pet snakeling", GameChat.collectionLogPopupItem(GameChat.plain("New item:<br>Pet snakeling")));
 		assertEquals("Tanzanite fang", GameChat.collectionLogPopupItem("New item: Tanzanite fang"));
 		assertNull(GameChat.collectionLogPopupItem("Combat task completed: Noxious Foe"));
 	}

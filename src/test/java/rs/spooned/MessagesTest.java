@@ -306,8 +306,8 @@ public class MessagesTest
 	public void writesASessionOfCombatTasks()
 	{
 		PlaySession session = new PlaySession(1, SeenKind.COMBAT_TASKS, null, false);
-		session.task(new SeenChat.CombatTask("Perfect Zulrah", "Elite", 4), AT);
-		session.task(new SeenChat.CombatTask("Zulrah Speed-Trialist", "Elite", 4), AT.plusSeconds(90));
+		session.task(new SeenChat.CombatTask(null, "Perfect Zulrah", "Elite", 4), AT);
+		session.task(new SeenChat.CombatTask(null, "Zulrah Speed-Trialist", "Elite", 4), AT.plusSeconds(90));
 		session.end(AT.plusSeconds(200), PlaySession.LOGOUT);
 
 		assertSeen("{\"kind\":\"combat_tasks\",\"tasks\":[{\"name\":\"Perfect Zulrah\",\"tier\":\"Elite\",\"points\":4},"

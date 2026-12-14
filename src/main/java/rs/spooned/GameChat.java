@@ -24,28 +24,42 @@
  */
 package rs.spooned;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import net.runelite.api.ChatMessageType;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.client.util.Text;
 
 /**
- * Parses the game messages the plugin acts on. Messages are passed in with
- * their tags removed, and a parser returns null for a message it does not
- * match.
+ * Parses the game messages the plugin acts on. Messages are passed in as
+ * {@link #plain}, and a parser returns null for a message it does not match.
  */
 final class GameChat
 {
+	// The game also colours words with marks that are not tags, as in "@ach_comp@Perfect Zulrah"
+	private static final Pattern COLOUR_MARK = Pattern.compile("@\\w+@");
+
+	// Some lines carry their values in tags: "<int_0=1204>Your Zulrah kill count is: <int_0:spacer>."
+	// The first tag sets a value, and the second shows it. After a colon is how to write it.
+	private static final Pattern VALUE = Pattern.compile("<(?<name>(?:int|long|str)_\\w+)(?:=(?<value>[^>]*)|:[^>]*)?>");
+
+	// How RuneLite marks a line that another plugin added to the chat box. Some write the game's own
+	// lines, such as a pet's, for drops that never came. From the Dink plugin.
+	private static final String FROM_A_PLUGIN = "runelite";
+
 	// From ChatCommandsPlugin, with the count captured too. A raid's "Your completed Chambers of
 	// Xeric count is: 51." is its kill count, as the hiscores count raids.
 	private static final Pattern KILL_COUNT = Pattern.compile(
 		"Your (?:completion count for |subdued |completed )?(?<boss>.+?) "
-			+ "(?:(?:kill|harvest|lap|completion|success|Total Ticket) )?(?:count )?is: (?<count>[0-9,]+)\\.?");
+			+ "(?:(?:kill|harvest|lap|completion|success|Total Ticket) )?(?:count )?is: ?(?<count>[0-9,]+)\\.?");
 
 	// From ChatCommandsPlugin's KILL_DURATION_PATTERN and NEW_PB_PATTERN, capturing the kill's own
-	// time in both. A raid's line has no full stop before "Personal best". ToA's only time for the
-	// whole raid is its "total completion time" (the line format is from Dink's tests); ToB's total
-	// is left out, because its challenge time, which players compare, comes first.
+	// time in both. A raid's line has no full stop before "Personal best". ToA's time is its "total
+	// completion time": its challenge time comes on the last room's line, which is never read. ToB's
+	// total is left out, because its challenge time, which players compare, comes first.
 	private static final Pattern KILL_TIME = Pattern.compile(
 		"(?i)(?:(?:fight |lap |challenge |corrupted challenge )?duration:|subdued in|(?<!total )completion time:"
 			+ "|The Fractured Archive: Total completion time:|Tombs of Amascut(?:: [a-z]+ Mode)? total completion time:) "
@@ -54,6 +68,9 @@ final class GameChat
 	// Only sent if the player has the game's collection log chat notification on
 	private static final Pattern COLLECTION_LOG = Pattern.compile(
 		"New item added to your collection log: (?<item>.+)");
+
+	// Only sent if the player has the game's untradeable loot notifications on
+	private static final Pattern UNTRADEABLE_DROP = Pattern.compile("Untradeable drop: (?<item>.+)");
 
 	// From the Dink plugin's PetNotifier
 	private static final Pattern PET = Pattern.compile(
@@ -77,7 +94,7 @@ final class GameChat
 		"TzTok-Jad", new Drop(ItemID.TZHAAR_CAPE_FIRE, "TzTok-Jad"),
 		"TzKal-Zuk", new Drop(ItemID.INFERNAL_CAPE, "TzKal-Zuk"));
 
-	// The collection log popup's text with tags removed is "New item:Pet snakeling"
+	// The collection log popup's text is "New item:<br>Pet snakeling"
 	private static final String POPUP_PREFIX = "New item:";
 
 	/** A kill count line: the boss as the game names it, and the count. */
@@ -134,6 +151,51 @@ final class GameChat
 	{
 	}
 
+	/**
+	 * Whether the game itself wrote a line in the chat box, as no other
+	 * player can. The types are those ChatCommandsPlugin reads kill counts
+	 * and personal bests from.
+	 */
+	static boolean isFromGame(ChatMessage message)
+	{
+		ChatMessageType type = message.getType();
+
+		return (type == ChatMessageType.GAMEMESSAGE
+			|| type == ChatMessageType.SPAM
+			|| type == ChatMessageType.FRIENDSCHATNOTIFICATION)
+			&& !FROM_A_PLUGIN.equalsIgnoreCase(message.getName())
+			&& !FROM_A_PLUGIN.equalsIgnoreCase(message.getSender());
+	}
+
+	/** A game message as the player reads it: its values filled in, its tags and colour marks removed. */
+	static String plain(String message)
+	{
+		String text = fillIn(message).replace("<br>", " ");
+		return COLOUR_MARK.matcher(Text.removeTags(text)).replaceAll("");
+	}
+
+	private static String fillIn(String message)
+	{
+		Map<String, String> values = new HashMap<>();
+		Matcher matcher = VALUE.matcher(message);
+		StringBuilder text = new StringBuilder();
+
+		while (matcher.find())
+		{
+			String value = matcher.group("value");
+
+			if (value != null)
+			{
+				values.put(matcher.group("name"), value);
+			}
+
+			String shown = value == null ? values.getOrDefault(matcher.group("name"), "") : "";
+			matcher.appendReplacement(text, Matcher.quoteReplacement(shown));
+		}
+
+		return matcher.appendTail(text).toString();
+	}
+
 	static KillCount killCount(String message)
 	{
 		Matcher matcher = KILL_COUNT.matcher(message);
@@ -167,6 +229,13 @@ final class GameChat
 		Matcher matcher = COLLECTION_LOG.matcher(message);
 
 		return matcher.find() ? matcher.group("item").trim() : null;
+	}
+
+	static String untradeableDrop(String message)
+	{
+		Matcher matcher = UNTRADEABLE_DROP.matcher(message);
+
+		return matcher.matches() ? matcher.group("item").trim() : null;
 	}
 
 	static boolean isNewPet(String message)

@@ -77,6 +77,8 @@ final class Fakes
 	}
 
 	private static final int BLACK_DEMON_MASK = 20026;
+	// Past every real task's, and a new one each time: a task is counted once
+	private static int nextTaskId = 10_000;
 
 	private final SpoonedPlugin spooned;
 	private final Client client;
@@ -227,15 +229,15 @@ final class Fakes
 		int points = place + 1;
 		String lower = tier.toLowerCase(Locale.ROOT);
 		String article = lower.startsWith("e") ? "an " : "a ";
-		game("Congratulations, you've completed " + article + lower + " combat task: <col=06600c>" + task.trim()
-			+ "</col> (" + points + (points == 1 ? " point)." : " points)."));
+		game("CA_ID:" + nextTaskId++ + "|Congratulations, you've completed " + article + lower + " combat task: @ach_comp@"
+			+ task.trim() + "</col> (" + points + (points == 1 ? " point)." : " points)."));
 		return "Faked " + article + lower + " combat task for our plugin only: " + task.trim() + ".";
 	}
 
-	/** The game's line for a completed diary. One already complete at login is never claimed. */
+	/** The game's message box for a completed diary. One already complete at login is never claimed. */
 	String diary(String tier, String area)
 	{
-		game("Congratulations! You have completed all of the " + tier.toLowerCase(Locale.ROOT) + " tasks in the "
+		line(ChatMessageType.MESBOX, "Congratulations! You have completed all of the " + tier.toLowerCase(Locale.ROOT) + " tasks in the "
 			+ area + " area. Speak to the diary's keeper to claim your reward.");
 		return "Faked the " + tier + " " + area + " diary for our plugin only.";
 	}

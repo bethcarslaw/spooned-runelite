@@ -57,11 +57,11 @@ final class SeenChat
 
 	// "Your Ardougne Rooftop lap count is: 1,216." The count is highlighted in the game. The lap
 	// part of ChatCommandsPlugin's kill count pattern.
-	private static final Pattern LAP = Pattern.compile("^Your (?<course>.+?) lap count is: (?<count>[0-9,]+)");
+	private static final Pattern LAP = Pattern.compile("^Your (?<course>.+?) lap count is: ?(?<count>[0-9,]+)");
 
 	// Chambers of Xeric says this in the friends chat, with the team size and duration after a
-	// line break that removing the tags joins up: "...complete!Team size: 3 players Duration:
-	// 25:30.60 Personal best: 24:10.20". From ChatCommandsPlugin's RAIDS_DURATION_PATTERN.
+	// line break: "...complete! Team size: 3 players Duration: 25:30.60 Personal best: 24:10.20".
+	// From ChatCommandsPlugin's RAIDS_DURATION_PATTERN.
 	private static final String COX_COMPLETE = "Congratulations - your raid is complete!";
 	private static final Pattern COX_DURATION = Pattern.compile("Duration: " + TIME);
 
@@ -79,22 +79,15 @@ final class SeenChat
 	private static final Pattern TOA_TOTAL = Pattern.compile(
 		"Tombs of Amascut(?:: [A-Za-z]+ Mode)? total completion time: " + TIME);
 
-	// "Congratulations, you've completed an elite combat task: Perfect Zulrah (4 points)." The
-	// task's name is highlighted. From Dink's combat task notifier, which also takes the points off
-	// the end; a line without them is read too.
+	// "CA_ID:398|Congratulations, you've completed an easy combat task: Into the Den of Giants (1
+	// point)." From Dink's combat task notifier, which also takes the points off the end; a line
+	// without them, or without the task's id, is read too. The popup says the same and is not read.
 	private static final Pattern COMBAT_TASK = Pattern.compile(
-		"Congratulations, you've completed an? (?<tier>[A-Za-z]+) combat task: (?<task>.+?)"
+		"(?:CA_ID:(?<id>[0-9]{1,9})\\|)?Congratulations, you've completed an? (?<tier>[A-Za-z]+) combat task: (?<task>.+?)"
 			+ "(?: \\((?<points>[0-9]+) points?\\))?\\.?$");
 
-	// The popup a player can have instead of the chat line: the task after a colon, with its
-	// points or its tier. A popup with neither is left alone.
-	static final String COMBAT_TASK_POPUP_TITLE = "Combat Task Completed!";
-	private static final Pattern POPUP_POINTS = Pattern.compile("^(?<task>.+?)\\s*\\((?<points>[0-9]+) points?\\)\\.?$");
-	private static final Pattern POPUP_TIER = Pattern.compile(
-		"(?i)\\b(?<tier>easy|medium|hard|elite|master|grandmaster)\\b");
-
 	// "Congratulations! You have completed all of the hard tasks in the Varrock area. Speak to Toby
-	// to claim your reward." From Dink's diary notifier.
+	// to claim your reward." From Dink's diary notifier. It comes in a message box, not the chat.
 	private static final Pattern DIARY = Pattern.compile(
 		"Congratulations! You have completed all of the (?<tier>[A-Za-z]+) tasks in the (?<area>.+?) area");
 
@@ -134,13 +127,16 @@ final class SeenChat
 
 	static final class CombatTask
 	{
+		/** The game's number for the task, or null when the line did not say. */
+		final Integer id;
 		final String name;
 		/** As the website writes it: {@code Elite}. */
 		final String tier;
 		final int points;
 
-		CombatTask(String name, String tier, int points)
+		CombatTask(Integer id, String name, String tier, int points)
 		{
+			this.id = id;
 			this.name = name;
 			this.tier = tier;
 			this.points = points;
@@ -230,37 +226,10 @@ final class SeenChat
 			return null;
 		}
 
+		String id = matcher.group("id");
 		String points = matcher.group("points");
-		return new CombatTask(matcher.group("task").trim(), tier,
+		return new CombatTask(id == null ? null : Integer.valueOf(id), matcher.group("task").trim(), tier,
 			points == null ? COMBAT_TIERS.indexOf(tier) + 1 : Integer.parseInt(points));
-	}
-
-	/**
-	 * The combat task popup's text, tags removed. A tier is read from its
-	 * points where the text does not name one: each tier is worth one point
-	 * more than the tier before.
-	 */
-	static CombatTask combatTaskPopup(String text)
-	{
-		int colon = text.lastIndexOf(':');
-		String rest = colon >= 0 ? text.substring(colon + 1).trim() : text.trim();
-		Matcher withPoints = POPUP_POINTS.matcher(rest);
-		Matcher named = POPUP_TIER.matcher(colon >= 0 ? text.substring(0, colon) : "");
-		String tier = named.find() ? tierOf(named.group("tier"), COMBAT_TIERS) : null;
-
-		if (withPoints.find())
-		{
-			int points = Integer.parseInt(withPoints.group("points"));
-
-			if (tier == null && points >= 1 && points <= COMBAT_TIERS.size())
-			{
-				tier = COMBAT_TIERS.get(points - 1);
-			}
-
-			return tier == null ? null : new CombatTask(withPoints.group("task").trim(), tier, points);
-		}
-
-		return tier == null || rest.isEmpty() ? null : new CombatTask(rest, tier, COMBAT_TIERS.indexOf(tier) + 1);
 	}
 
 	static Diary diary(String message)
@@ -276,14 +245,18 @@ final class SeenChat
 		return tier == null ? null : new Diary(diaryArea(matcher.group("area").trim()), tier);
 	}
 
-	/** The website's name for an area the game names, or the game's own words where they differ. */
+	/**
+	 * The website's name for an area the game names, which can be shorter or
+	 * longer: the game writes "Western Province". The game's own words where
+	 * no area is like it.
+	 */
 	static String diaryArea(String area)
 	{
 		String key = areaKey(area);
 
 		for (String known : DIARY_AREAS)
 		{
-			if (areaKey(known).equals(key))
+			if (areaKey(known).contains(key) || key.contains(areaKey(known)))
 			{
 				return known;
 			}
