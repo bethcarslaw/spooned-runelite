@@ -64,7 +64,7 @@ class SpoonedApi
 	private static final MediaType PNG = MediaType.parse("image/png");
 
 	/** RuneLite's interceptor puts its own name and version in front of this. */
-	private static final String USER_AGENT = "Spooned-RuneLite-Plugin (+https://github.com/bethcarslaw/spooned-runelite)";
+	private static final String USER_AGENT = "Spooned-RuneLite-Plugin (+https://github.com/bethcdev/spooned-runelite)";
 
 	private static final String APPROVAL_PAGE = "pair";
 	private static final String CLAIMS_PAGE = "submissions";
