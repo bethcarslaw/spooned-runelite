@@ -30,14 +30,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
+import java.util.Map;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * Sends what the watchers find to the website, as the player's settings
- * allow: claims, kill counts and logouts. What could not be sent is kept for
- * another try, and the last few are kept for the panel.
+ * allow: claims, kill counts, logins and logouts. What could not be sent is
+ * kept for another try, and the last few are kept for the panel.
  *
  * Used on the client thread only.
  */
@@ -90,12 +91,34 @@ class EventSender
 	}
 
 	/**
-	 * Says that the account logged out or hopped worlds. The hiscores update
-	 * then, which is when an event that counts stats can read them again.
+	 * Says that the account logged out or hopped worlds, with its experience
+	 * then. The hiscores update then, which is when an event that counts
+	 * stats can read them again.
 	 */
-	void reportLogout(Account account)
+	void reportLogout(Account account, Map<String, Integer> xp)
 	{
-		deliver(new Messages.Logout(account), Collections.emptyList(), 1);
+		deliver(new Messages.Logout(account, xp), Collections.emptyList(), 1);
+	}
+
+	/**
+	 * Says that the account logged in from the login screen, with its
+	 * experience then. The hiscores still show its last logout, which is
+	 * where its session starts. Never retried: a login that arrives late
+	 * would be dated late.
+	 */
+	void reportLogin(Account account, Map<String, Integer> xp)
+	{
+		deliver(new Messages.Login(account, xp), Collections.emptyList(), 1);
+	}
+
+	/**
+	 * Says that the account was already in game when an event began to count
+	 * its stats, with its experience then. Never retried, as a login is not:
+	 * the website takes the experience as of when it arrives.
+	 */
+	void reportPlaying(Account account, Map<String, Integer> xp)
+	{
+		deliver(new Messages.Playing(account, xp), Collections.emptyList(), 1);
 	}
 
 	/**
@@ -157,7 +180,7 @@ class EventSender
 	/** Why an event is no longer to be sent, or null if it still is: its setting was turned off since. */
 	private String stoppedBySetting(Messages.Event event)
 	{
-		return event instanceof Messages.Logout || config.submitClaims() ? null : CLAIMS_OFF;
+		return event instanceof Messages.Stats || config.submitClaims() ? null : CLAIMS_OFF;
 	}
 
 	private void deliver(Messages.Event event, List<byte[]> pictures, int attempt)
@@ -183,6 +206,7 @@ class EventSender
 			public void failed(SpoonedApi.Failure failure, String message)
 			{
 				if (failure == SpoonedApi.Failure.UNREACHABLE
+					&& !(event instanceof Messages.Login || event instanceof Messages.Playing)
 					&& outbox.retryLater(event, pictures, attempt, System.currentTimeMillis()))
 				{
 					recordSent(event, "Cannot reach the website. Retrying soon.", SendResult.RETRYING);
@@ -225,7 +249,7 @@ class EventSender
 	/** The line the panel shows under a sent event. */
 	static String outcome(Messages.Event event, SpoonedApi.Receipt receipt)
 	{
-		if (event instanceof Messages.Logout)
+		if (event instanceof Messages.Stats)
 		{
 			return receipt.pinged > 0 ? "Your stats will be refreshed" : "Your stats were refreshed recently";
 		}
@@ -252,8 +276,9 @@ class EventSender
 	/** Adds a sent event to the panel's list, replacing an earlier attempt at the same event. */
 	private void recordSent(Messages.Event event, String outcome, SendResult result)
 	{
-		// A kill count line comes with every kill and is nothing for the player to act on.
-		if (event instanceof Messages.KillCount)
+		// A kill count line comes with every kill, and being found in game asks for nothing:
+		// neither is anything for the player to act on.
+		if (event instanceof Messages.KillCount || event instanceof Messages.Playing)
 		{
 			return;
 		}

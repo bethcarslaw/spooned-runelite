@@ -89,7 +89,7 @@ public class ReceiptTest
 	@Test
 	public void saysWhatALogoutDidForTheStats()
 	{
-		Messages.Event logout = new Messages.Logout(account);
+		Messages.Event logout = new Messages.Logout(account, null);
 		SpoonedApi.Receipt receipt = gson.fromJson("{\"pinged\":1,\"claimed\":0}", SpoonedApi.Receipt.class);
 
 		assertEquals("Your stats will be refreshed", EventSender.outcome(logout, receipt));
@@ -98,5 +98,14 @@ public class ReceiptTest
 		receipt.pinged = 0;
 		assertEquals("Your stats were refreshed recently", EventSender.outcome(logout, receipt));
 		assertEquals(SendResult.IGNORED, EventSender.resultOf(receipt));
+	}
+
+	@Test
+	public void saysWhatALoginDidForTheStats()
+	{
+		Messages.Event login = new Messages.Login(account, null);
+		SpoonedApi.Receipt receipt = gson.fromJson("{\"pinged\":1,\"claimed\":0}", SpoonedApi.Receipt.class);
+
+		assertEquals("Your stats will be refreshed", EventSender.outcome(login, receipt));
 	}
 }

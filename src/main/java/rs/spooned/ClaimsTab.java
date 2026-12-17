@@ -131,7 +131,7 @@ class ClaimsTab
 			// A drop that was DONE is already among the server's claims.
 			Messages.Event event = sentEvent.getEvent();
 
-			if (!(event instanceof Messages.Logout) && sentEvent.getResult() != SendResult.DONE)
+			if (!(event instanceof Messages.Stats) && sentEvent.getResult() != SendResult.DONE)
 			{
 				rows.add(new ClaimRow(event.label(), sentEvent.getAt(),
 					sentEvent.getResult() == SendResult.RETRYING ? ClaimStatus.RETRYING : ClaimStatus.NOT_SUBMITTED,

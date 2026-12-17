@@ -153,10 +153,14 @@ public class ChatLinesTest
 	}
 
 	@Test
-	public void saysNothingForALogoutOrADropNoTileWanted()
+	public void saysNothingForALoginALogoutBeingFoundInGameOrADropNoTileWanted()
 	{
 		assertEquals(Collections.emptyList(),
-			ChatLines.forReceipt(new Messages.Logout(account), receipt("{\"pinged\":1}")));
+			ChatLines.forReceipt(new Messages.Login(account, null), receipt("{\"pinged\":1}")));
+		assertEquals(Collections.emptyList(),
+			ChatLines.forReceipt(new Messages.Playing(account, null), receipt("{\"pinged\":0}")));
+		assertEquals(Collections.emptyList(),
+			ChatLines.forReceipt(new Messages.Logout(account, null), receipt("{\"pinged\":1}")));
 		assertEquals(Collections.emptyList(), ChatLines.forReceipt(drop, receipt("{\"claimed\":0}")));
 	}
 }

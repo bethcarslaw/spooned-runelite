@@ -25,8 +25,12 @@
 package rs.spooned;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.ToIntFunction;
+import net.runelite.api.Skill;
 
 /**
  * Request bodies, serialized by Gson. Field names are the wire format; the
@@ -153,11 +157,33 @@ final class Messages
 		abstract String label();
 	}
 
-	static final class Logout extends Event
+	/**
+	 * A login, a logout, or being found in game: when an event that counts
+	 * stats can know what the player's are. Never a claim.
+	 */
+	abstract static class Stats extends Event
 	{
-		Logout(Account account)
+		/**
+		 * Experience in each skill at this moment, by the skill's name. The
+		 * official hiscores only show it after a logout, so an event cannot
+		 * tell from them what a player logged in at its start had gained
+		 * before it. Null if the game has not said yet.
+		 */
+		final Map<String, Integer> xp;
+
+		Stats(String type, Account account, Map<String, Integer> xp)
 		{
-			super("logout", account);
+			super(type, account);
+			this.xp = xp;
+		}
+	}
+
+	/** Logged out or hopped worlds: the hiscores update then, and can be read again. */
+	static final class Logout extends Stats
+	{
+		Logout(Account account, Map<String, Integer> xp)
+		{
+			super("logout", account, xp);
 		}
 
 		@Override
@@ -165,6 +191,64 @@ final class Messages
 		{
 			return "Logged out";
 		}
+	}
+
+	/**
+	 * Logged in from the login screen. The hiscores still show the last
+	 * logout then, so a read now says where this session starts.
+	 */
+	static final class Login extends Stats
+	{
+		Login(Account account, Map<String, Integer> xp)
+		{
+			super("login", account, xp);
+		}
+
+		@Override
+		String label()
+		{
+			return "Logged in";
+		}
+	}
+
+	/**
+	 * Already in game when an event began to count the player's stats: it
+	 * started, or the player joined it or paired, while they were logged in.
+	 * There is no login to report then, and no hiscores read would show what
+	 * they have gained since they logged in.
+	 */
+	static final class Playing extends Stats
+	{
+		Playing(Account account, Map<String, Integer> xp)
+		{
+			super("playing", account, xp);
+		}
+
+		@Override
+		String label()
+		{
+			return "In game";
+		}
+	}
+
+	/**
+	 * Experience in each skill by the skill's name, from what the game holds
+	 * ({@code Client::getSkillExperience}). Null while it holds none: every
+	 * account starts with some in Hitpoints, so all at zero means not loaded.
+	 */
+	static Map<String, Integer> experience(ToIntFunction<Skill> held)
+	{
+		Map<String, Integer> xp = new LinkedHashMap<>();
+		boolean any = false;
+
+		for (Skill skill : Skill.values())
+		{
+			int experience = held.applyAsInt(skill);
+			any |= experience > 0;
+			xp.put(skill.getName(), experience);
+		}
+
+		return any ? xp : null;
 	}
 
 	static final class Item

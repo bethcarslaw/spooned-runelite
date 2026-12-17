@@ -10,7 +10,7 @@ The plugin is written beside the website, whose code is not public, and copied h
 | File                                                 | What it does                                                                                                                           |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `SpoonedPlugin`                                      | Lifecycle, the logged-in account and its session, and what the panel shows. All state is on the client thread.                         |
-| `EventSender`                                        | Sends claims, kill counts and logouts as the player's settings allow, tries again later, and keeps the last few for the panel.         |
+| `EventSender`                                        | Sends claims, kill counts, logins and logouts as the player's settings allow, tries again later, and keeps the last few for the panel. |
 | `PanelActions`                                       | What each press in the panel does.                                                                                                     |
 | `DropWatcher`                                        | Loot, collection log and kill time events from the game, turned into claims for tiles that take them.                                  |
 | `PetNames`                                           | Whether the game named the pet that its pet message announced, by the collection log or an untradeable drop line.                      |

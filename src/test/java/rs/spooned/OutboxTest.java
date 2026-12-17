@@ -44,7 +44,7 @@ public class OutboxTest
 	@Test
 	public void waitsLongerAfterEachFailure()
 	{
-		Messages.Event event = new Messages.Logout(account);
+		Messages.Event event = new Messages.Logout(account, null);
 
 		outbox.retryLater(event, NONE, 1, 0);
 		assertTrue(outbox.takeDue(Outbox.FIRST_WAIT_MILLIS - 1).isEmpty());
@@ -58,19 +58,19 @@ public class OutboxTest
 	@Test
 	public void givesUpAfterTheLastAttempt()
 	{
-		assertFalse(outbox.retryLater(new Messages.Logout(account), NONE, Outbox.MAX_ATTEMPTS, 0));
+		assertFalse(outbox.retryLater(new Messages.Logout(account, null), NONE, Outbox.MAX_ATTEMPTS, 0));
 		assertEquals(0, outbox.size());
 	}
 
 	@Test
 	public void dropsTheOldestWhenFull()
 	{
-		Messages.Event oldest = new Messages.Logout(account);
+		Messages.Event oldest = new Messages.Logout(account, null);
 		outbox.retryLater(oldest, NONE, 1, 0);
 
 		for (int i = 0; i < Outbox.CAPACITY; i++)
 		{
-			outbox.retryLater(new Messages.Logout(account), NONE, 1, 0);
+			outbox.retryLater(new Messages.Logout(account, null), NONE, 1, 0);
 		}
 
 		List<Outbox.Pending> due = outbox.takeDue(Long.MAX_VALUE);
@@ -82,7 +82,7 @@ public class OutboxTest
 	@Test
 	public void keepsOnlyTheLatestKillCountOfABoss()
 	{
-		Messages.Event claim = new Messages.Logout(account);
+		Messages.Event claim = new Messages.Logout(account, null);
 		outbox.retryLater(claim, NONE, 1, 0);
 
 		// One line comes with every kill: a queue of them must not push anything else out.
@@ -106,8 +106,8 @@ public class OutboxTest
 	{
 		List<byte[]> big = Collections.singletonList(new byte[Outbox.MAX_SCREENSHOT_BYTES / 2 + 1]);
 
-		outbox.retryLater(new Messages.Logout(account), big, 1, 0);
-		outbox.retryLater(new Messages.Logout(account), big, 1, 0);
+		outbox.retryLater(new Messages.Logout(account, null), big, 1, 0);
+		outbox.retryLater(new Messages.Logout(account, null), big, 1, 0);
 
 		List<Outbox.Pending> due = outbox.takeDue(Long.MAX_VALUE);
 
@@ -115,7 +115,7 @@ public class OutboxTest
 		assertTrue(due.get(1).screenshots.isEmpty());
 
 		// Sent on, the screenshot no longer counts against the budget.
-		outbox.retryLater(new Messages.Logout(account), big, 1, 0);
+		outbox.retryLater(new Messages.Logout(account, null), big, 1, 0);
 		assertSame(big, outbox.takeDue(Long.MAX_VALUE).get(0).screenshots);
 	}
 
@@ -127,8 +127,8 @@ public class OutboxTest
 		List<byte[]> first = Arrays.asList(quarter, quarter, quarter);
 		List<byte[]> second = Arrays.asList(quarter, quarter);
 
-		outbox.retryLater(new Messages.Logout(account), first, 1, 0);
-		outbox.retryLater(new Messages.Logout(account), second, 1, 0);
+		outbox.retryLater(new Messages.Logout(account, null), first, 1, 0);
+		outbox.retryLater(new Messages.Logout(account, null), second, 1, 0);
 
 		List<Outbox.Pending> due = outbox.takeDue(Long.MAX_VALUE);
 

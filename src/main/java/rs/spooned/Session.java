@@ -24,6 +24,7 @@
  */
 package rs.spooned;
 
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 
@@ -56,6 +57,24 @@ final class Session
 		return otherSignups == null ? Collections.emptyList() : otherSignups;
 	}
 
+	/**
+	 * Names a bingo this answer calls upcoming although its start has come,
+	 * with that start, or null if there is none. The answer is then out of
+	 * date: what the bingo wants sent is only in the next one.
+	 */
+	String startedSince(Instant now)
+	{
+		for (Bingo bingo : bingos())
+		{
+			if (bingo.hasStartedSince(now))
+			{
+				return bingo.id + " " + bingo.startsAt;
+			}
+		}
+
+		return null;
+	}
+
 	static final class Bingo
 	{
 		String id;
@@ -82,7 +101,7 @@ final class Session
 		boolean alt;
 		/** Whether this character's drops are submitted as claims. */
 		boolean claims;
-		/** Whether this character's stats count, in which case its logouts are sent. */
+		/** Whether this character's stats count, in which case its logins and logouts are sent. */
 		boolean stats;
 		/** Whether a screenshot is sent with each claim. */
 		boolean screenshots;
@@ -136,6 +155,12 @@ final class Session
 		boolean isLive()
 		{
 			return "live".equals(phase);
+		}
+
+		/** Whether this answer calls the bingo upcoming although its start has come. */
+		boolean hasStartedSince(Instant now)
+		{
+			return "upcoming".equals(phase) && startsAt != null && !Countdown.parse(startsAt).isAfter(now);
 		}
 
 		boolean isPlaying()

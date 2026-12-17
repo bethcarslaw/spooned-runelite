@@ -28,7 +28,10 @@ import com.google.inject.Provides;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import javax.inject.Inject;
 import javax.inject.Named;
 import lombok.AccessLevel;
@@ -181,6 +184,29 @@ public class SpoonedPlugin extends Plugin
 	/** Epoch milliseconds of the last logout report. */
 	private long logoutSentAt;
 	/**
+	 * Whether the login screen has shown since an account was last known. A
+	 * login only then is a real one: the plugin starting while the player is
+	 * already in game is not, nor is a world hop.
+	 */
+	private boolean atLoginScreen;
+	/**
+	 * The account that has just logged in, until the website's first answer
+	 * about it says whether a bingo counts its stats. Then it is reported, or
+	 * not, and forgotten.
+	 */
+	private Account loginToReport;
+	/**
+	 * The events counting this character's stats that have been told its
+	 * experience since it logged in: with the login, or when one began to
+	 * count them while the player was in game.
+	 */
+	private Set<String> experienceSaidTo = Collections.emptySet();
+	/**
+	 * The start of an event that a new session was asked for when it came, so
+	 * the tick asks once. Should that answer not come, the minute's check asks again.
+	 */
+	private String startAsked;
+	/**
 	 * The UTC day a new event code was asked for when the day turned, so the
 	 * tick asks once. Should that answer not come, the minute's check asks again.
 	 */
@@ -211,6 +237,8 @@ public class SpoonedPlugin extends Plugin
 		eventBus.register(seenWatcher);
 		clientThread.invokeLater(() ->
 		{
+			GameState state = client.getGameState();
+			atLoginScreen = state == GameState.LOGIN_SCREEN || state == GameState.LOGIN_SCREEN_AUTHENTICATOR;
 			dropWatcher.start();
 			updatePanel();
 		});
@@ -253,6 +281,16 @@ public class SpoonedPlugin extends Plugin
 			refreshSession();
 		}
 
+		// An event that counts stats counts them from its start: ask at once what it wants sent,
+		// so the website hears the character's experience then and not minutes later.
+		String started = session == null ? null : session.startedSince(Instant.now());
+
+		if (started != null && !started.equals(startAsked))
+		{
+			startAsked = started;
+			refreshSession();
+		}
+
 		newsFeed.tick(Instant.now());
 	}
 
@@ -274,16 +312,18 @@ public class SpoonedPlugin extends Plugin
 
 		long now = System.currentTimeMillis();
 
-		if (account != null && watch.wantsLogout() && now - logoutSentAt >= LOGOUT_INTERVAL_MS)
+		if (account != null && watch.readsStats() && now - logoutSentAt >= LOGOUT_INTERVAL_MS)
 		{
 			logoutSentAt = now;
-			sender.reportLogout(account);
+			// The game still holds the experience it logged out with.
+			sender.reportLogout(account, experience());
 		}
 
 		// A hop keeps the account. The login screen may be followed by another one.
 		if (state == GameState.LOGIN_SCREEN)
 		{
 			clearAccount();
+			atLoginScreen = true;
 		}
 	}
 
@@ -334,9 +374,11 @@ public class SpoonedPlugin extends Plugin
 		// A failed request is retried every minute. A session is refreshed only while
 		// the character is signed up to a bingo: otherwise it is fetched at login and
 		// when the panel is opened, and the server is left alone. An event code for a
-		// day that has passed is asked for again until the new day's arrives.
+		// day that has passed is asked for again until the new day's arrives, as is an
+		// event whose start has come.
 		if (session == null || (!session.bingos().isEmpty() && isSessionOlderThan(SESSION_LIFETIME))
-			|| EventCodeDays.anyStale(session, EventCodeDays.today(Instant.now())))
+			|| EventCodeDays.anyStale(session, EventCodeDays.today(Instant.now()))
+			|| session.startedSince(Instant.now()) != null)
 		{
 			refreshSession();
 		}
@@ -371,9 +413,17 @@ public class SpoonedPlugin extends Plugin
 		}
 	}
 
+	/** The character's experience in each skill, as the game holds it now. On the client thread. */
+	private Map<String, Integer> experience()
+	{
+		return Messages.experience(client::getSkillExperience);
+	}
+
 	void loggedIn(Account account)
 	{
 		this.account = account;
+		loginToReport = atLoginScreen ? account : null;
+		atLoginScreen = false;
 		refreshSession();
 		updatePanel();
 	}
@@ -405,6 +455,31 @@ public class SpoonedPlugin extends Plugin
 				pairedTo = answer.displayName;
 				setWatch(Watch.of(answer));
 
+				// A login is reported with the first answer only: one sent later would date it late.
+				boolean login = loginToReport == requested;
+
+				if (login)
+				{
+					loginToReport = null;
+				}
+
+				Set<String> counting = watch.countingStats();
+
+				if (!experienceSaidTo.containsAll(counting))
+				{
+					if (login)
+					{
+						sender.reportLogin(requested, experience());
+					}
+					else
+					{
+						// An event began to count stats while the player was in game.
+						sender.reportPlaying(requested, experience());
+					}
+				}
+
+				experienceSaidTo = counting;
+
 				// Said whatever the chat settings: the code is what the player's screenshots must show.
 				for (String line : EventCodeDays.changes(before, answer))
 				{
@@ -426,6 +501,11 @@ public class SpoonedPlugin extends Plugin
 				}
 
 				log.debug("Session request failed: {} {}", failure, message);
+
+				if (loginToReport == requested)
+				{
+					loginToReport = null;
+				}
 
 				// An earlier session stays in use until a new one arrives.
 				if (requested == account && session == null)
@@ -572,6 +652,7 @@ public class SpoonedPlugin extends Plugin
 	void clearAccount()
 	{
 		account = null;
+		loginToReport = null;
 		clearSession();
 		dropWatcher.reset();
 		seenWatcher.reset();
@@ -586,6 +667,8 @@ public class SpoonedPlugin extends Plugin
 		newsFeed.reset();
 		spotlightOverlay.clear();
 		setWatch(Watch.NONE);
+		// Nothing is watched, so the next event to count stats is told afresh.
+		experienceSaidTo = Collections.emptySet();
 	}
 
 	private void setWatch(Watch watch)

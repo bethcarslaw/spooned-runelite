@@ -38,6 +38,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import net.runelite.api.Skill;
 import org.junit.Test;
 
 /** The website reads exactly these shapes: {@code pluginEventSchema} in its shared package. */
@@ -56,12 +58,50 @@ public class MessagesTest
 	@Test
 	public void writesALogout()
 	{
-		JsonObject json = gson.toJsonTree(new Messages.Logout(account)).getAsJsonObject();
+		JsonObject json = gson.toJsonTree(new Messages.Logout(account, null)).getAsJsonObject();
 
 		assertEquals("logout", json.get("type").getAsString());
 		assertEquals(account.accountKey, json.get("accountKey").getAsString());
 		assertEquals("Zezima", json.get("rsn").getAsString());
 		assertEquals(3, json.size());
+	}
+
+	@Test
+	public void writesALogin()
+	{
+		JsonObject json = gson.toJsonTree(new Messages.Login(account, null)).getAsJsonObject();
+
+		assertEquals("login", json.get("type").getAsString());
+		assertEquals(account.accountKey, json.get("accountKey").getAsString());
+		assertEquals("Zezima", json.get("rsn").getAsString());
+		assertEquals(3, json.size());
+	}
+
+	@Test
+	public void writesTheExperienceTheGameHoldsWithALoginALogoutAndBeingFoundInGame()
+	{
+		Map<String, Integer> xp = Messages.experience(skill -> skill == Skill.RUNECRAFT ? 13_034_431 : 1_154);
+
+		for (Messages.Stats stats : Arrays.asList(new Messages.Login(account, xp),
+			new Messages.Logout(account, xp), new Messages.Playing(account, xp)))
+		{
+			JsonObject sent = gson.toJsonTree(stats).getAsJsonObject().getAsJsonObject("xp");
+
+			// By the names the official hiscores use, one for every skill.
+			assertEquals(13_034_431, sent.get("Runecraft").getAsInt());
+			assertEquals(1_154, sent.get("Hitpoints").getAsInt());
+			assertEquals(Skill.values().length, sent.size());
+		}
+
+		assertEquals("playing", gson.toJsonTree(new Messages.Playing(account, xp)).getAsJsonObject()
+			.get("type").getAsString());
+	}
+
+	@Test
+	public void hasNoExperienceToSendBeforeTheGameHasSaid()
+	{
+		// Every account starts with some in Hitpoints: all at zero is a game that has not loaded them.
+		assertNull(Messages.experience(skill -> 0));
 	}
 
 	@Test

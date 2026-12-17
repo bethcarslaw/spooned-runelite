@@ -26,9 +26,11 @@ package rs.spooned;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collections;
 import org.junit.Test;
@@ -42,7 +44,7 @@ public class WatchTest
 		Session.Bingo benched = bingo("live", false);
 
 		assertSame(Watch.NONE, Watch.of(session(upcoming, benched)));
-		assertFalse(Watch.NONE.wantsLogout());
+		assertFalse(Watch.NONE.readsStats());
 		assertFalse(Watch.NONE.wantsItem("Tanzanite fang"));
 	}
 
@@ -51,7 +53,7 @@ public class WatchTest
 	{
 		Watch watch = Watch.of(session(bingo("live", true)));
 
-		assertTrue(watch.wantsLogout());
+		assertTrue(watch.readsStats());
 		assertTrue(watch.wantsItem("Tanzanite fang"));
 		assertTrue(watch.wantsItem("TANZANITE FANG"));
 		// Compared as the website compares names, whatever a tile's punctuation.
@@ -90,7 +92,7 @@ public class WatchTest
 		bingo.claims = false;
 		Watch watch = Watch.of(session(bingo));
 
-		assertTrue(watch.wantsLogout());
+		assertTrue(watch.readsStats());
 		assertFalse(watch.wantsItem("Tanzanite fang"));
 		assertFalse(watch.wantsBoss("Vorkath"));
 		assertFalse(watch.wantsScreenshotOfItem("Tanzanite fang"));
@@ -126,8 +128,42 @@ public class WatchTest
 		bingo.stats = false;
 		Watch watch = Watch.of(session(bingo));
 
-		assertFalse(watch.wantsLogout());
+		assertFalse(watch.readsStats());
 		assertTrue(watch.wantsItem("Tanzanite fang"));
+	}
+
+	@Test
+	public void namesEachBingoThatCountsStatsSoEachIsToldTheExperienceOnce()
+	{
+		Session.Bingo week = bingo("live", true);
+		week.id = "week";
+		Session.Bingo board = bingo("live", true);
+		board.id = "board";
+		board.stats = false;
+		Session.Bingo later = bingo("live", true);
+		later.id = "later";
+
+		assertEquals(Collections.singleton("week"), Watch.of(session(week, board)).countingStats());
+		// A second one starting while the player is in game is one the first set does not hold.
+		assertFalse(Watch.of(session(week, board)).countingStats()
+			.containsAll(Watch.of(session(week, board, later)).countingStats()));
+		assertTrue(Watch.NONE.countingStats().isEmpty());
+	}
+
+	@Test
+	public void knowsWhenAnUpcomingBingosStartHasCome()
+	{
+		Session.Bingo upcoming = bingo("upcoming", true);
+		upcoming.id = "week";
+		upcoming.startsAt = "2026-12-21T00:00:00.000Z";
+		Session session = session(bingo("live", true), upcoming);
+
+		assertNull(session.startedSince(Instant.parse("2026-12-20T23:59:59Z")));
+		assertEquals("week 2026-12-21T00:00:00.000Z", session.startedSince(Instant.parse("2026-12-21T00:00:00Z")));
+
+		// The next answer calls it live, and there is nothing more to ask.
+		upcoming.phase = "live";
+		assertNull(session.startedSince(Instant.parse("2026-12-21T00:00:01Z")));
 	}
 
 	@Test

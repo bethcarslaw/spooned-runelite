@@ -38,14 +38,14 @@ final class ChatLines
 
 	/**
 	 * One line per claim the server created from the event, or one line with
-	 * its reason if it refused. Empty for a logout, a kill count, and a drop
-	 * that matched no tile.
+	 * its reason if it refused. Empty for a login, a logout, a kill count, and
+	 * a drop that matched no tile.
 	 */
 	static List<String> forReceipt(Messages.Event event, SpoonedApi.Receipt receipt)
 	{
 		List<String> lines = new ArrayList<>();
 
-		if (event instanceof Messages.Logout || event instanceof Messages.KillCount)
+		if (event instanceof Messages.Stats || event instanceof Messages.KillCount)
 		{
 			return lines;
 		}

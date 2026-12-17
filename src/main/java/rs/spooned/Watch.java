@@ -101,17 +101,26 @@ final class Watch
 		return playing.isEmpty() ? NONE : new Watch(playing);
 	}
 
-	boolean wantsLogout()
+	/** Whether a bingo counts stats from the hiscores: then logins and logouts ask for reads. */
+	boolean readsStats()
 	{
+		return !countingStats().isEmpty();
+	}
+
+	/** The ids of the bingos that count this character's stats from the hiscores. */
+	Set<String> countingStats()
+	{
+		Set<String> ids = new HashSet<>();
+
 		for (Session.Bingo bingo : playing)
 		{
 			if (bingo.stats)
 			{
-				return true;
+				ids.add(bingo.id);
 			}
 		}
 
-		return false;
+		return ids;
 	}
 
 	boolean wantsItem(String itemName)
