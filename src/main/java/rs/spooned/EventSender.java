@@ -112,9 +112,10 @@ class EventSender
 	}
 
 	/**
-	 * Says that the account was already in game when an event began to count
-	 * its stats, with its experience then. Never retried, as a login is not:
-	 * the website takes the experience as of when it arrives.
+	 * Says that the account was in game when an event began to count its
+	 * stats, or when something opened that counts its experience from then
+	 * on, with its experience then. Never retried, as a login is not: the
+	 * website takes the experience as of when it arrives.
 	 */
 	void reportPlaying(Account account, Map<String, Integer> xp)
 	{

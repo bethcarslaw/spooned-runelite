@@ -107,20 +107,26 @@ final class Watch
 		return !countingStats().isEmpty();
 	}
 
-	/** The ids of the bingos that count this character's stats from the hiscores. */
+	/**
+	 * The bingos that count this character's stats from the hiscores, by id,
+	 * and with each what in it counts experience right now. Whatever was not
+	 * in the set before is told the character's experience: a bingo that has
+	 * begun to count its stats, or something in one that has opened.
+	 */
 	Set<String> countingStats()
 	{
-		Set<String> ids = new HashSet<>();
+		Set<String> counting = new HashSet<>();
 
 		for (Session.Bingo bingo : playing)
 		{
 			if (bingo.stats)
 			{
-				ids.add(bingo.id);
+				counting.add(bingo.id);
+				bingo.xpOpen().forEach(open -> counting.add(bingo.id + " " + open));
 			}
 		}
 
-		return ids;
+		return counting;
 	}
 
 	boolean wantsItem(String itemName)

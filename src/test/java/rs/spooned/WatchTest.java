@@ -33,6 +33,7 @@ import static org.junit.Assert.assertTrue;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Set;
 import org.junit.Test;
 
 public class WatchTest
@@ -164,6 +165,52 @@ public class WatchTest
 		// The next answer calls it live, and there is nothing more to ask.
 		upcoming.phase = "live";
 		assertNull(session.startedSince(Instant.parse("2026-12-21T00:00:01Z")));
+	}
+
+	@Test
+	public void namesWhatCountsExperienceSoItIsSaidAgainWhenSomethingOpens()
+	{
+		Session.Bingo board = bingo("live", true);
+		board.id = "board";
+		Set<String> before = Watch.of(session(board)).countingStats();
+
+		// A shooting star lands on a tile that counts experience: the set before does not hold it.
+		board.xpOpen = Collections.singletonList("star");
+		Set<String> landed = Watch.of(session(board)).countingStats();
+		assertFalse(before.containsAll(landed));
+
+		// A locked tile opens beside it: one more to say the experience for.
+		board.xpOpen = Arrays.asList("star", "locked tile");
+		assertFalse(landed.containsAll(Watch.of(session(board)).countingStats()));
+
+		// The star goes again: nothing new counts, so there is nothing to say.
+		board.xpOpen = Collections.emptyList();
+		assertTrue(landed.containsAll(Watch.of(session(board)).countingStats()));
+
+		// Where the website does not send the list, Gson leaves it null.
+		board.xpOpen = null;
+		assertEquals(Collections.singleton("board"), Watch.of(session(board)).countingStats());
+
+		// What a bingo that does not count this character's stats lists is not said for.
+		board.stats = false;
+		board.xpOpen = Collections.singletonList("star");
+		assertTrue(Watch.of(session(board)).countingStats().isEmpty());
+	}
+
+	@Test
+	public void knowsWhenAShootingStarHasLanded()
+	{
+		Session.Bingo board = bingo("live", true);
+		board.id = "board";
+		board.xpOpensAt = "2026-12-21T18:00:00.000Z";
+		Session session = session(board);
+
+		assertNull(session.startedSince(Instant.parse("2026-12-21T17:59:59Z")));
+		assertEquals("board 2026-12-21T18:00:00.000Z", session.startedSince(Instant.parse("2026-12-21T18:00:00Z")));
+
+		// The next answer has no star to come, and there is nothing more to ask.
+		board.xpOpensAt = null;
+		assertNull(session.startedSince(Instant.parse("2026-12-21T18:00:01Z")));
 	}
 
 	@Test

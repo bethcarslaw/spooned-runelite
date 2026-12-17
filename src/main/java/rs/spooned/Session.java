@@ -59,8 +59,9 @@ final class Session
 
 	/**
 	 * Names a bingo this answer calls upcoming although its start has come,
-	 * with that start, or null if there is none. The answer is then out of
-	 * date: what the bingo wants sent is only in the next one.
+	 * or one with a shooting star it says is still to land although it has,
+	 * with that time. Null if there is none. The answer is then out of date:
+	 * what the bingo wants sent is only in the next one.
 	 */
 	String startedSince(Instant now)
 	{
@@ -69,6 +70,11 @@ final class Session
 			if (bingo.hasStartedSince(now))
 			{
 				return bingo.id + " " + bingo.startsAt;
+			}
+
+			if (bingo.hasOpenedSince(now))
+			{
+				return bingo.id + " " + bingo.xpOpensAt;
 			}
 		}
 
@@ -131,6 +137,16 @@ final class Session
 		 * must be worth in coins, by RuneLite's own price. Null otherwise.
 		 */
 		Long worth;
+		/**
+		 * What counts this character's experience right now, each by a name of
+		 * its own: a tile that is out for its team, a random event that runs.
+		 * When one more is listed, something has opened, and the character's
+		 * experience is said again: only what it gains from then on counts
+		 * toward what opened. Empty while nothing counts it.
+		 */
+		List<String> xpOpen = Collections.emptyList();
+		/** When a shooting star that counts experience next lands, as ISO-8601. Null with none to come. */
+		String xpOpensAt;
 
 		List<String> items()
 		{
@@ -152,6 +168,11 @@ final class Session
 			return seen == null ? Collections.emptyList() : seen;
 		}
 
+		List<String> xpOpen()
+		{
+			return xpOpen == null ? Collections.emptyList() : xpOpen;
+		}
+
 		boolean isLive()
 		{
 			return "live".equals(phase);
@@ -161,6 +182,12 @@ final class Session
 		boolean hasStartedSince(Instant now)
 		{
 			return "upcoming".equals(phase) && startsAt != null && !Countdown.parse(startsAt).isAfter(now);
+		}
+
+		/** Whether this answer says a shooting star is still to land although its time has come. */
+		boolean hasOpenedSince(Instant now)
+		{
+			return xpOpensAt != null && !Countdown.parse(xpOpensAt).isAfter(now);
 		}
 
 		boolean isPlaying()

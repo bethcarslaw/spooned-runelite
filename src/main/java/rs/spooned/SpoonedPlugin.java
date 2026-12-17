@@ -196,14 +196,16 @@ public class SpoonedPlugin extends Plugin
 	 */
 	private Account loginToReport;
 	/**
-	 * The events counting this character's stats that have been told its
-	 * experience since it logged in: with the login, or when one began to
-	 * count them while the player was in game.
+	 * The events counting this character's stats, and what in each counted
+	 * experience ({@link Watch#countingStats}), when its experience was last
+	 * said: with the login, when an event began to count them while the
+	 * player was in game, or when something in one opened.
 	 */
 	private Set<String> experienceSaidTo = Collections.emptySet();
 	/**
-	 * The start of an event that a new session was asked for when it came, so
-	 * the tick asks once. Should that answer not come, the minute's check asks again.
+	 * The start of an event, or the landing of a shooting star, that a new
+	 * session was asked for when it came, so the tick asks once. Should that
+	 * answer not come, the minute's check asks again.
 	 */
 	private String startAsked;
 	/**
@@ -281,8 +283,9 @@ public class SpoonedPlugin extends Plugin
 			refreshSession();
 		}
 
-		// An event that counts stats counts them from its start: ask at once what it wants sent,
-		// so the website hears the character's experience then and not minutes later.
+		// An event that counts stats counts them from its start, and a shooting star counts
+		// experience from when it lands: ask at once what is wanted, so the website hears the
+		// character's experience then and not minutes later.
 		String started = session == null ? null : session.startedSince(Instant.now());
 
 		if (started != null && !started.equals(startAsked))
@@ -375,7 +378,7 @@ public class SpoonedPlugin extends Plugin
 		// the character is signed up to a bingo: otherwise it is fetched at login and
 		// when the panel is opened, and the server is left alone. An event code for a
 		// day that has passed is asked for again until the new day's arrives, as is an
-		// event whose start has come.
+		// event whose start has come, or one with a shooting star that has landed.
 		if (session == null || (!session.bingos().isEmpty() && isSessionOlderThan(SESSION_LIFETIME))
 			|| EventCodeDays.anyStale(session, EventCodeDays.today(Instant.now()))
 			|| session.startedSince(Instant.now()) != null)
@@ -473,7 +476,8 @@ public class SpoonedPlugin extends Plugin
 					}
 					else
 					{
-						// An event began to count stats while the player was in game.
+						// While the player was in game, an event began to count stats, or something
+						// in one opened that counts experience from then on.
 						sender.reportPlaying(requested, experience());
 					}
 				}

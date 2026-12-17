@@ -212,10 +212,11 @@ final class Messages
 	}
 
 	/**
-	 * Already in game when an event began to count the player's stats: it
-	 * started, or the player joined it or paired, while they were logged in.
-	 * There is no login to report then, and no hiscores read would show what
-	 * they have gained since they logged in.
+	 * In game when an event began to count the player's stats (it started, or
+	 * the player joined it or paired, while they were logged in), or when
+	 * something in one opened that counts experience from then on, such as a
+	 * shooting star landing. There is no login to report then, and no hiscores
+	 * read would show what they have gained since they logged in.
 	 */
 	static final class Playing extends Stats
 	{
